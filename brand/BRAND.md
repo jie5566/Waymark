@@ -1,55 +1,55 @@
-# Waymark · 品牌素材包 / Brand kit
+# Waymark · Brand kit
 
-Logo 方向 L2「从雾里走出来」：一条柔和的小路连成 w，开头是淡的，越接近右上角的“今天”越清楚，对应 App 里地图上的雾慢慢散开。字标是小写 waymark，Nunito Sans Regular。
+Logo direction L2, "out of the fog": a soft path forms a w. It starts faint and becomes clearer towards "today" at the top right, like the fog clearing on the app's map. The wordmark is lowercase waymark in Nunito Sans Regular.
 
-## 文件
+## Files
 
-| 文件夹 | 内容 |
+| Folder | Contents |
 |---|---|
-| `svg/` | 矢量原稿，文字已转成路径，不依赖字体 |
-| `png/` | 透明背景 PNG（app icon 除外，它自带底色） |
-| `fonts/` | Nunito Sans 可变字体 + OFL 授权文件 |
-| `favicon.ico` | 16 / 32 / 48 px 合一 |
+| `svg/` | Vector originals, text converted to paths (no font needed) |
+| `png/` | PNGs on transparent backgrounds (except the app icon, which has its own background) |
+| `fonts/` | Nunito Sans variable font + the OFL licence |
+| `favicon.ico` | 16 / 32 / 48 px in one file |
 
-**版本**
-- `waymark-mark` 只有图形；`waymark-lockup` 图形 + waymark 字标
-- 无后缀：浅色背景用（墨色 + 蓝）
-- `-white`：深色背景用（白 + 浅蓝）
-- `-mono` / `-mono-white`：单色，用于盖章、打印、单色场景
-- `waymark-app-icon`：圆角，用于网页和展示
-- `waymark-app-icon-square`：直角满版，给 iOS / Android / PWA，系统会自己裁圆角
-- `favicon`：32 px 以下专用简化版，线更粗、渐变开头没那么淡、去掉蓝点外圈，小尺寸更清楚
+**Versions**
+- `waymark-mark`: the symbol only; `waymark-lockup`: symbol + waymark wordmark
+- No suffix: for light backgrounds (ink + blue)
+- `-white`: for dark backgrounds (white + light blue)
+- `-mono` / `-mono-white`: one colour, for stamps, print and single-colour use
+- `waymark-app-icon`: rounded corners, for the web and presentations
+- `waymark-app-icon-square`: square, full bleed, for iOS / Android / PWA (the system rounds the corners)
+- `favicon`: a simplified version for 32 px and below, with a thicker line, a less faint start and no ring around the blue dot, so it stays clear at small sizes
 
-**PNG 命名**：`-512w` 是宽 512 px，`-160h` 是高 160 px。
+**PNG names**: `-512w` is 512 px wide, `-160h` is 160 px high.
 
-## 颜色
+## Colours
 
-| 名称 | HEX | 用途 |
+| Name | HEX | Use |
 |---|---|---|
-| Ink | `#1E2329` | 文字、图形主色 |
-| Route Blue | `#2F5D8C` | 强调色，“今天”的点，投递 |
-| Route Blue (dark) | `#8FB3DA` | 深色背景上的强调色 |
-| Mist | `#F2F4F7` | 背景 |
-| Muted | `#5E6670` | 次要文字 |
-| Line | `#D5DAE1` | 分隔线 |
-| Connect Orange | `#B4561A` | 连接 |
-| Make Violet | `#6B4FA8` | 创作 |
+| Ink | `#1E2329` | Text, main colour of the symbol |
+| Route Blue | `#2F5D8C` | Accent, the "today" dot, applications |
+| Route Blue (dark) | `#8FB3DA` | Accent on dark backgrounds |
+| Mist | `#F2F4F7` | Background |
+| Muted | `#5E6670` | Secondary text |
+| Line | `#D5DAE1` | Dividers |
+| Connect Orange | `#B4561A` | Connections |
+| Make Violet | `#6B4FA8` | Things made |
 
-## 字体
+## Typefaces
 
-- 英文 / 瑞典语：**Nunito Sans**（字标用 Regular 400 小写，正文 400，标题 600）
-- 中文：**Noto Sans SC / 思源黑体**
-- 都是 SIL Open Font License，免费商用，可以嵌入网站和 App。
+- English / Swedish: **Nunito Sans** (wordmark Regular 400 lowercase, body 400, headings 600)
+- Chinese text typed by users: **Noto Sans SC**
+- Both use the SIL Open Font License: free for commercial use, and can be embedded in websites and apps.
 
-CSS：
+CSS:
 ```css
 font-family: "Nunito Sans", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
 ```
 
-## 使用
+## Use
 
-- 留白：图形四周至少留出“今天”蓝点外圈直径那么宽的空间。
-- 最小尺寸：完整图形不小于 24 px 高，更小的地方用 favicon 版。
-- 不要拉伸、旋转、加阴影，不要改小路渐变的方向（永远是从淡到浓、通向“今天”），不要改动“今天”这个点的位置。
-- 字标统一用小写 waymark；正文里提到产品名时可以写 Waymark。
-- Waymark 是 Jvision 旗下的产品。需要署名时写 “a Jvision product”，放在 J logo 旁边，不和 Waymark 的 logo 并排。
+- Clear space: around the symbol, leave at least the diameter of the ring around the "today" dot.
+- Minimum size: the full symbol at least 24 px high; use the favicon version anywhere smaller.
+- Don't stretch, rotate or add shadows. Don't change the direction of the path's fade (always faint to strong, leading to "today"), and don't move the "today" dot.
+- The wordmark is always lowercase waymark; in running text the product name can be written Waymark.
+- Waymark is a Jvision product. When a credit is needed, write "a Jvision product" next to the J logo, not side by side with the Waymark logo.

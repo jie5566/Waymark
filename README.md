@@ -1,99 +1,103 @@
-# Wayrise · 求职地图
+# Wayrise · job-search map
 
-暂定名，原名 Waymark。代码里的存储键名（`waymark.v1` 等）、Worker（`waymark-ai`）、数据库和仓库名都保持不变，这样已有的记录和同步不受影响；正式定名后再统一处理。
+Working name; the app was first called Waymark. Storage keys (`waymark.v1` etc.), the Worker (`waymark-ai`), the database and the repo keep the old name so existing records and sync keep working. They will be renamed together once the name is final.
 
-一个 Jvision 产品。版本见 `version.json`。
+A Jvision product. The current version is in `version.json`.
 
-一个记录求职过程、让你“看见自己走过的路”的小 App。手机和电脑都能用，界面支持中文、英文、瑞典语。
+A small app that records a job search and lets you see the road you have walked, not only the outcomes. Works on phone and desktop. The interface is in English and Swedish, chosen from the browser's language (Swedish browsers start in Swedish, everything else in English).
 
-## 结构
+## Structure
 
 ```
-index.html              App 外壳（顶栏、地图、记录、回看、手机底部标签栏）
-styles.css              样式；冷色调；≥900px 宽为电脑布局（左地图 + 右侧栏）
-config.js               填 AI 接口地址；留空 = 演示模式（不接 AI）
-version.json            最新版本号和最低可用版本号（见下面“版本管理”）
-js/version.js           版本号、检查新版本、“请刷新”提示
-scripts/release.sh      发新版本时改版本号的小脚本
-js/i18n.js              三语文案（英文和瑞典语上线前请母语者校对）
-js/store.js             数据：先存本机浏览器，设好访问口令后同步到 Cloudflare D1（欧盟区）
-js/map.js               用代码生成的地形、迷雾和地图元素
-js/ai.js                调用后端；未配置时用内置的简单回复
-js/app.js               对话、草稿卡片、每周回看
-js/jobs.js              今日发现：每天从 Platsbanken 挑几个贴合的职位，“我申请了”直接进入记录对话
-worker/jobs.js          后端：每天定时抓取、AI 分析、打分（见 worker/README.md）
-worker/index.js         后端（Cloudflare Worker）：保管 Gemini 密钥，读取职位链接，返回结构化的记录草稿；云同步；删除全部数据
-worker/usage.js         AI 用量记录（每次调用的 token 数）和每日上限
-worker/companies.js     关注的公司：识别招聘系统（Teamtailor / Greenhouse / Lever / Ashby），读官网职位
+index.html              App shell (top bar, map, log, review, phone tab bar)
+styles.css              Styles; cool palette; ≥900px wide = desktop layout (map left, side panel right)
+config.js               The AI endpoint; empty = simple mode only (no AI)
+version.json            Latest version and minimum usable version (see "Versions" below)
+js/version.js           Version numbers, update check, "please reload" notice
+scripts/release.sh      Bumps the version numbers for a release
+js/i18n.js              Interface text in English and Swedish (Swedish needs a native check before launch)
+js/store.js             Data: stored in this browser first, synced to Cloudflare D1 (EU) when signed in
+js/auth.js              Sign-in with a code sent by email; works without an account on one device
+js/map.js               Generated terrain, fog, the base camp and the directions on the map
+js/ai.js                Calls the Worker; falls back to simple built-in replies when the AI is unavailable
+js/app.js               Conversation, draft cards, direction suggestions, weekly review, your directions
+js/jobs.js              Today's jobs: a few matching roles a day from Platsbanken; "I applied" goes straight into the log
+worker/index.js         Backend (Cloudflare Worker): holds the Gemini key, reads job links, returns structured drafts; sync; delete data
+worker/auth.js          Accounts: email codes, sessions, delete account
+worker/items.js         The synced records table, one set of rows per user
+worker/usage.js         AI usage log (tokens per call) and daily limits
+worker/jobs.js          Daily job discovery: fetch, AI analysis, scoring (see worker/README.md)
+worker/companies.js     Followed companies: detects the hiring system (Teamtailor / Greenhouse / Lever / Ashby) and reads their jobs
 ```
 
-## 数据怎么流动
+## How data flows
 
-1. 你在“记录”里贴链接或打字。
-2. 前端把消息、最近的对话、已有的区域和本周数字发给 Cloudflare Worker。
-3. Worker 尝试读取链接页面（需要登录的页面读不到，AI 会改为直接问公司和岗位），再调用 Gemini，要求它按固定的 JSON 格式返回：一句回复、0–3 个快捷回答、若干条记录草稿。
-4. 草稿出现在对话上方的卡片里，可以直接点文字修改，确认“保存”后才算数，地图随之生长。
+1. You paste a link or type in "Log".
+2. The app sends the message, the recent conversation, your open directions, the topics in use and this week's numbers to the Cloudflare Worker.
+3. The Worker tries to read the linked page (pages behind a login can't be read; the AI then asks for the company and role), then calls Gemini for a fixed JSON shape: a short reply, 0–3 quick replies, and draft records. The AI may only put a record in one of your directions, or leave it in the base camp.
+4. Drafts appear in a card above the conversation. You can edit them in place; nothing counts until you press Save, and then the map grows.
+5. When three or more camp records share a topic (and at least one is an application or something you made), the app suggests opening that topic as a new direction. You decide.
 
-## 后端设置（Cloudflare）
+## Backend settings (Cloudflare)
 
-Worker 在每次推送到 `main` 后由 Cloudflare 自动部署，详见 `worker/README.md`。在 Cloudflare 后台设置：
+The Worker is deployed by Cloudflare on every push to `main`; see `worker/README.md`. Set in the Cloudflare dashboard:
 
-- `GEMINI_API_KEY`（秘密变量）：Gemini 密钥，只存在服务器上，绝对不要放进前端代码。开放给别人用之前要换成付费层的 key。
-- `RESEND_API_KEY`（秘密变量）、`MAIL_FROM`：用 Resend 发登录验证码。`MAIL_FROM` 的域名要先在 Resend 验证。
-- `OWNER_EMAIL`：作者的邮箱。用这个邮箱登录的账号拥有以前同步的全部记录，也是现在唯一能用职位推荐的账号。
-- 可选：`APP_TOKEN`（旧访问口令，所有设备登录后可以删掉）、`AUTH_PEPPER`、`GEMINI_MODEL`、`ALLOWED_ORIGIN`（默认 `https://jie5566.github.io`）、`DAILY_AI_LIMIT`（作者每天的 AI 次数，默认 150）、`FREE_DAILY_AI_LIMIT`（其他用户每天的 AI 次数，默认 10）。
+- `GEMINI_API_KEY` (secret): the Gemini key. It lives only on the server, never in front-end code. Switch to a paid-tier key before other people use the app.
+- `RESEND_API_KEY` (secret), `MAIL_FROM`: sends sign-in codes through Resend. The `MAIL_FROM` domain must be verified in Resend first.
+- `OWNER_EMAIL`: the owner's email. The account signed in with it owns every record synced before accounts existed, and is currently the only one with job discovery.
+- Optional: `APP_TOKEN` (the old access code; delete it once every device has signed in), `AUTH_PEPPER`, `GEMINI_MODEL`, `ALLOWED_ORIGIN` (default `https://jie5566.github.io`), `DAILY_AI_LIMIT` (owner's AI calls per day, default 150), `FREE_DAILY_AI_LIMIT` (everyone else, default 10).
 
-**账号：** 用邮箱验证码登录。不登录也能用：记录只存在这台设备上，同伴用简单模式（关键词规则 + 固定追问）。登录后 AI 同伴和云端同步才会打开。AI 连不上或者当天次数用完时，也会自动换成简单模式，记录照常保存。
+**Accounts:** sign in with a code sent by email. Without signing in the app still works: records stay on this device and the companion uses simple mode (keyword rules and fixed follow-up questions). Signing in turns on the AI companion and cloud sync. When the AI can't be reached or the day's allowance is used up, the app also switches to simple mode and still saves the record.
 
-设置 → AI 用量 里可以看到今天和本月的调用次数和 token 数。
+Settings → AI usage shows today's and this month's calls and tokens.
 
-## 本地运行 / 发布
+## Run locally / publish
 
-- 本地：在这个文件夹里运行 `python3 -m http.server 8000`，打开 http://localhost:8000
-- 发布：整个文件夹可以直接放到 GitHub Pages、Netlify 或 Vercel，没有构建步骤。
-- 手机上用浏览器打开后，“添加到主屏幕”就像一个 App。
+- Locally: run `python3 -m http.server 8000` in this folder and open http://localhost:8000
+- Publish: the whole folder can go to GitHub Pages, Netlify or Vercel; there is no build step.
+- On a phone, open it in the browser and use "Add to Home Screen" to use it like an app.
 
-## 版本管理
+## Versions
 
-网页 App 本身就是“热更新”：推送到 `main` 以后，用户下次打开就是新版。要防的是**还开着的旧页面**（手机主屏幕上的 App 可能几天不关）和**浏览器缓存**，它们会用旧代码继续读写数据。
+A web app updates itself: after a push to `main`, people get the new version the next time they open it. What needs guarding against is **pages that stay open** (a home-screen app may not be closed for days) and **browser caches**, which keep reading and writing data with old code.
 
-三个版本号，都在 `js/version.js`：
+Three version numbers, all in `js/version.js`:
 
-| 名字 | 管什么 | 什么时候改 |
+| Name | Covers | Change it when |
 |---|---|---|
-| `APP_VERSION` | 前端代码 | 每次发布 |
-| `DATA_SCHEMA` | 保存的记录长什么样 | 记录的结构变了（同时在 `store.js` 的 `MIGRATIONS` 里加一步） |
-| `API_VERSION` | 前端和 Worker 之间的约定 | 请求或返回的格式变了，旧的一方会看不懂 |
+| `APP_VERSION` | the front-end code | every release |
+| `DATA_SCHEMA` | the shape of saved records | the shape changes (add a step to `MIGRATIONS` in `store.js` too) |
+| `API_VERSION` | the contract between app and Worker | a request or response changes so the other side can't read it |
 
-旧版本怎么知道自己旧了：
+How an old version finds out it is old:
 
-1. App 启动、回到前台、每 30 分钟读一次 `version.json`。有新版本：底部出现“有新版本，刷新”。低于 `minVersion`：整屏提示必须刷新，云同步暂停。
-2. 每个发给 Worker 的请求都带 `x-waymark-client`。低于 Worker 的 `MIN_CLIENT` 就返回 426，App 显示同样的整屏提示。
-3. 云端或备份里有比当前代码更新的数据结构：不合并、不覆盖，提示刷新。同步游标不前进，刷新后会重新拿到。
+1. On start, when it comes back to the foreground, and every 30 minutes, the app reads `version.json`. A newer version shows "New version, reload" at the bottom. Below `minVersion`, a full-screen notice asks to reload and cloud sync pauses.
+2. Every request to the Worker carries `x-waymark-client`. Below the Worker's `MIN_CLIENT` it answers 426, and the app shows the same full-screen notice.
+3. Data in the cloud or a backup with a newer shape than the code understands is not merged or overwritten; the app asks to reload. The sync cursor does not move, so the data arrives after reloading.
 
-**发一个普通新版本**
+**A normal release**
 
 ```bash
 ./scripts/release.sh 0.2.1
 git commit -am "Release 0.2.1" && git push
 ```
 
-脚本会改 `version.js`、`version.json`，以及 `index.html` 里的 `?v=`（防止浏览器把新旧文件混着用）。
+The script updates `version.js`, `version.json` and the `?v=` stamps in `index.html` (so browsers never mix old and new files).
 
-**发一个旧版本必须淘汰的版本**（比如改了数据结构）
+**A release that old versions must not keep using** (for example a data-shape change)
 
 ```bash
 ./scripts/release.sh 0.3.0 --min 0.3.0
 ```
 
-再到 Cloudflare 后台给 Worker 加变量 `MIN_CLIENT = 0.3.0`（或改 `worker/index.js` 里的常量）。这样旧页面既会自己发现，也写不进云端。
+Then set the Worker variable `MIN_CLIENT = 0.3.0` in the Cloudflare dashboard (or change the constant in `worker/index.js`). Old pages then notice on their own, and can't write to the cloud either.
 
-注意：0.2.0 之前的版本没有这套代码，也不发送版本号，Worker 把它们当成 0.0.0。`MIN_CLIENT` 保持 0.0.0 就不会影响它们；以后调高，它们会收到 426，但只会显示普通的出错提示。
+Note: versions before 0.2.0 don't have this code and don't send a version; the Worker treats them as 0.0.0. With `MIN_CLIENT` at 0.0.0 they are unaffected; if it is raised later they get 426 and only show an ordinary error.
 
-## 下一步可以做的
+## Possible next steps
 
-- 记录的状态更新（面试、offer）入口，次要层级
-- “帮我列出该找谁”：根据 JD 生成要找的角色和 LinkedIn 搜索链接
-- 每周回看用 AI 写一段总结
-- 云端同步（登录后多设备共享数据）
-- 语音输入
+- Map icons that are easier to tell apart, with rest in the legend
+- Each direction generates its own skill dimensions from its job posts
+- Story threads: link records about the same company or person
+- Job discovery as an optional module for every user
+- Show and remind about the "next step" the AI suggests

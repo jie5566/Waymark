@@ -154,7 +154,7 @@ window.JV = window.JV || {};
       ev.preventDefault();
       try {
         await JV.jobsApi({ action: "settings", settings: {
-          queries: root.querySelector("#js-q").value.split(/[,，\n]/).map(x => x.trim()).filter(Boolean),
+          queries: root.querySelector("#js-q").value.split(/[,\n\uFF0C]/) /* also full-width comma */.map(x => x.trim()).filter(Boolean),
           radiusKm: root.querySelector("#js-r").value, perDay: root.querySelector("#js-n").value } });
         msg.textContent = J.setSaved; load(true);
       } catch { msg.textContent = J.setFailed; }

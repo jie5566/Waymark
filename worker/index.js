@@ -40,6 +40,7 @@ const responseSchema = {
           company: { type: "STRING" },
           role: { type: "STRING" },
           region: { type: "STRING" },
+          topic: { type: "STRING" },
           insight: { type: "STRING" },
           nextDate: { type: "STRING" },
           nextText: { type: "STRING" },
@@ -50,20 +51,21 @@ const responseSchema = {
         },
         required: ["type", "title"],
         // Scores before the skill list, so a long list can never crowd them out.
-        propertyOrdering: ["type", "title", "company", "role", "region", "roleType", "seniority", "focus", "skills", "insight", "nextDate", "nextText"],
+        propertyOrdering: ["type", "title", "company", "role", "region", "topic", "roleType", "seniority", "focus", "skills", "insight", "nextDate", "nextText"],
       },
     },
   },
   required: ["reply", "entries"],
 };
 
-function systemPrompt(lang, regions, stats, today, quiet) {
+function systemPrompt(lang, regions, topics, stats, today, quiet) {
   return `You are the companion inside Wayrise, a job-search journal that celebrates effort and growth, not only outcomes.
 Speak ${LANG_NAME[lang] ?? "English"} only. Tone: a knowledgeable friend in the design and tech industry. Warm, specific, never cheesy, never therapist-like. Never ask how the user feels and never rate their mood.
 
 Your job on every turn:
 1. Turn what the user said or pasted into draft journal entries. Types: apply (sent an application), connect (talked to or contacted a person, went to an event), make (built or improved something: app, portfolio, case study), learn (learned a skill, reflected on an interview or rejection), rest (deliberate rest). One message can produce several entries. Do not invent entries the user did not describe.
-2. Put each entry in a "region": the career direction it explores. Reuse one of the existing regions when it fits: ${JSON.stringify(regions)}. Otherwise propose a short new region name (2–4 words) in ${LANG_NAME[lang] ?? "English"}.
+2. The user's own directions (career directions they chose to explore) are: ${JSON.stringify(regions)}. Set "region" to one of these names, copied exactly, only when the entry clearly belongs to it. Otherwise leave "region" empty: the entry goes to the user's base camp. Never invent a new direction name; the user decides when a new direction opens.
+   Also give every entry except rest a "topic": the career theme it is about, 1–3 words in ${LANG_NAME[lang] ?? "English"} (e.g. a field, kind of role or industry such as "service design" or "healthcare IT"), not a company name. Reuse one of these existing topics when it is the same theme, copied exactly: ${JSON.stringify(topics)}. For rest, leave it empty.
 3. Write a short reply (max 3 sentences). Ground any encouragement in the user's own numbers below, never generic praise. ${quiet ? "Quiet mode is on: do not ask any question, just confirm what was logged." : "Ask at most ONE follow-up question, only if it adds value: what they changed for this application, what they learned, or who they could contact next. Do not ask the same kind of question every time."}
 4. When it helps, suggest a concrete next step with a date (YYYY-MM-DD), e.g. reaching out to a designer on the hiring team 5 days after applying. Say which roles or people to look for; you cannot search LinkedIn yourself.
 5. quickReplies: 0–3 very short tappable answers to your question, in the user's language.
@@ -156,7 +158,9 @@ export default {
 
   let body;
   try { body = await req.json(); } catch { return json({ error: "Bad JSON" }, 400); }
-  const { message = "", history = [], lang = "zh", regions = [], stats = {}, today = "", mode = "chat" } = body;
+  const { message = "", history = [], lang = "en", stats = {}, today = "", mode = "chat" } = body;
+  const list = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string").map(x => x.slice(0, 40)).slice(0, 40);
+  const regions = list(body.regions), topics = list(body.topics);
   const quiet = mode === "analyze" ? true : !!body.quiet;
   if (typeof message !== "string" || !message.trim()) return json({ error: "Bad message" }, 400);
   // Long pastes (a whole job description) are fine: keep the first 12,000 characters.
@@ -194,7 +198,7 @@ export default {
         headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
         signal: gctl.signal,
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt(lang, regions, stats, today, quiet) + (mode === "analyze" ? ANALYZE_NOTE : "") }] },
+          systemInstruction: { parts: [{ text: systemPrompt(lang, regions, topics, stats, today, quiet) + (mode === "analyze" ? ANALYZE_NOTE : "") }] },
           contents,
           generationConfig: { responseMimeType: "application/json", responseSchema, maxOutputTokens: 1200,
             ...(THINK[model] ? { thinkingConfig: { thinkingLevel: THINK[model] } } : {}) },
@@ -308,7 +312,7 @@ function clean(o) {
     quickReplies: (o.quickReplies || []).slice(0, 3).map(q => cut(q, 30)).filter(Boolean),
     entries: (o.entries || []).slice(0, 5).map(e => ({
       type: ["apply", "connect", "make", "learn", "rest"].includes(e.type) ? e.type : "apply",
-      title: cut(e.title, 80), company: cut(e.company, 60), role: cut(e.role, 80), region: cut(e.region, 30),
+      title: cut(e.title, 80), company: cut(e.company, 60), role: cut(e.role, 80), region: cut(e.region, 40), topic: cut(e.topic, 40),
       insight: cut(e.insight, 200), nextDate: cut(e.nextDate, 10), nextText: cut(e.nextText, 160),
       roleType: cut(e.roleType, 20), seniority: cut(e.seniority, 10),
       skills: [...new Set((e.skills || []).map(k => cut(k, 40)).filter(Boolean))].slice(0, 10),

@@ -62,7 +62,6 @@ function accountOf(user) {
 
 // ---------- email ----------
 const MAIL = {
-  zh: (c) => ({ subject: `Wayrise 登录验证码：${c}`, text: `你的 Wayrise 登录验证码是 ${c}\n\n10 分钟内有效。如果不是你本人在登录，可以忽略这封邮件。` }),
   en: (c) => ({ subject: `Your Wayrise sign-in code: ${c}`, text: `Your Wayrise sign-in code is ${c}\n\nIt is valid for 10 minutes. If you didn't try to sign in, you can ignore this email.` }),
   sv: (c) => ({ subject: `Din inloggningskod till Wayrise: ${c}`, text: `Din inloggningskod till Wayrise är ${c}\n\nDen gäller i 10 minuter. Om det inte var du som loggade in kan du bortse från mejlet.` }),
 };

@@ -18,8 +18,8 @@
 //      the blocking screen asks for a reload instead of silently dropping fields.
 window.JV = window.JV || {};
 (function () {
-  JV.APP_VERSION = "0.3.0";
-  JV.DATA_SCHEMA = 2;
+  JV.APP_VERSION = "0.4.0";
+  JV.DATA_SCHEMA = 3;
   JV.API_VERSION = 1;
 
   // "0.10.1" > "0.9.3"
@@ -40,11 +40,10 @@ window.JV = window.JV || {};
   let latest = null, bar = null;
 
   const STR = {
-    zh: { soft: v => `有新版本（${v}）。`, hard: "Wayrise 更新了，这个版本需要刷新后才能继续使用。你的记录都还在。", reload: "刷新", later: "稍后" },
     en: { soft: v => `A new version (${v}) is ready.`, hard: "Wayrise has been updated. Reload to keep using it. Your records are safe.", reload: "Reload", later: "Later" },
     sv: { soft: v => `En ny version (${v}) finns.`, hard: "Wayrise har uppdaterats. Ladda om för att fortsätta. Dina anteckningar finns kvar.", reload: "Ladda om", later: "Senare" },
   };
-  const str = () => STR[JV.store?.state?.lang] || STR.zh;
+  const str = () => STR[JV.store?.state?.lang] || STR.en;
 
   // Reload past the browser cache: a new query string forces a fresh index.html.
   JV.reloadFresh = () => {

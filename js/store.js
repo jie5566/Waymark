@@ -1,25 +1,36 @@
-// Waymark data store (schema v2; the current number lives in version.js as JV.DATA_SCHEMA).
+// Wayrise data store (schema v3; the current number lives in version.js as JV.DATA_SCHEMA).
 // Local-first: everything lives in this browser (localStorage) and, when an access code is set,
 // syncs to the cloud (see sync.js). Every change goes through this file so it can be tracked.
 //
 // Entry (v2):
 //   id, v, createdAt (when logged), updatedAt (ms, for sync), date (when it happened, editable)
 //   type: apply | connect | make | learn | rest
-//   title, company, role, regionId, insight, next {date, text}
+//   title, company, role, insight, next {date, text}
+//   regionId: the direction it belongs to, or null = the base camp around the start (v3)
+//   spot: its fixed place in that direction (or the camp), so markers never move once placed (v3)
+//   topic: a short hidden theme from the AI, used to suggest a new direction (v3)
 //   status (apply only): waiting | no_reply | rejected | interview | offer, statusHistory [{status, at}]
 //   roleType, seniority, focus {8 dims 0–3}, skills [canonical names]   <- the values in use
 //   source {url, text}                                                  <- the job post as pasted
 //   ai {model, version, at, roleType, seniority, focus, skills, skillsRaw}  <- what the AI said
 //   edited [field names the user changed by hand; re-analysis never overwrites these]
+//
+// Region (a direction): id, name, slot (its fixed place on the map), status active | paused | closed,
+//   createdAt, updatedAt. Directions are only created by the user (directly, or by accepting a suggestion).
 window.JV = window.JV || {};
 (function () {
   const KEY = "waymark.v1";
   const SCHEMA = JV.DATA_SCHEMA || 2;
-  const blank = () => ({ schema: SCHEMA, lang: "zh", quiet: false, regions: [], entries: [], chat: [],
-    startedAt: new Date().toISOString(), tombstones: [], dirty: {}, lastSync: 0 });
+  // The app speaks English and Swedish: Swedish when the browser prefers it, otherwise English.
+  const browserLang = () => { try { return (navigator.languages || [navigator.language]).some(l => /^(sv|nb|nn|no|da)\b/i.test(l || "")) ? "sv" : "en"; } catch { return "en"; } };
+  const blank = () => ({ schema: SCHEMA, lang: browserLang(), quiet: false, regions: [], entries: [], chat: [],
+    startedAt: new Date().toISOString(), tombstones: [], dirty: {}, lastSync: 0,
+    // Suggested directions: topics put off ("not yet": count when asked) or turned down, and the last day one was shown.
+    proposals: { snoozed: {}, dismissed: {}, lastShown: "" } });
   let state;
   try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { state = blank(); }
   // Saved by a newer version of the app (e.g. this tab is an old cached copy): keep the data as is and ask for a reload.
+  if (!["en", "sv"].includes(state.lang)) state.lang = browserLang(); // Chinese is no longer offered
   if ((state.schema || 0) > SCHEMA) JV.requireUpdate && JV.requireUpdate("local data schema " + state.schema);
   // A record written by newer code than this copy understands.
   const tooNew = it => !it.deleted && it.kind === "entry" && (it.data?.v || 0) > SCHEMA;
@@ -60,7 +71,22 @@ window.JV = window.JV || {};
         return true;
       },
     },
+    3: {
+      region(r) { if (r.status) return false; r.status = "active"; return true; },
+      entry(e) {
+        if (e.regionId && !state.regions.some(r => r.id === e.regionId)) e.regionId = null;
+        if (e.spot == null) e.spot = nextSpot(e.regionId || null);
+        e.topic = e.topic || "";
+        return true;
+      },
+    },
   };
+  // The next free place in a direction (or the camp, for null). Places are never reused, so nothing moves.
+  function nextSpot(regionId) {
+    let max = -1;
+    for (const e of state.entries) if ((e.regionId || null) === regionId && e.spot != null && e.spot > max) max = e.spot;
+    return max + 1;
+  }
 
   function migrate() {
     let changed = false;
@@ -92,19 +118,53 @@ window.JV = window.JV || {};
     state, save, uid, norm,
     onChange(f) { listeners.push(f); },
     regionName(id) { return state.regions.find(r => r.id === id)?.name || ""; },
-    // Find a region by name, or create it (so the map grows a new area).
-    region(name) {
-      if (!name) name = state.regions[0]?.name || "—";
-      let r = state.regions.find(x => norm(x.name) === norm(name));
-      if (!r) { r = { id: uid(), name, slot: state.regions.length, createdAt: new Date().toISOString() }; touch(r, "region"); state.regions.push(r); }
+    // An existing direction by name (any status), or null. The AI may only pick from these.
+    findRegion(name) { const n = norm(name); return n ? state.regions.find(x => norm(x.name) === n) || null : null; },
+    // Directions open for new records (paused and closed ones keep what they have).
+    activeRegions() { return state.regions.filter(r => (r.status || "active") === "active"); },
+    // A new direction, created by the user. Its slot is new, so the other directions stay where they are.
+    createRegion(name) {
+      name = (name || "").trim(); if (!name) return null;
+      const found = this.findRegion(name); if (found) return found;
+      const slot = state.regions.reduce((m, r) => Math.max(m, r.slot ?? -1), -1) + 1;
+      const r = { id: uid(), name, slot, status: "active", createdAt: new Date().toISOString() };
+      touch(r, "region"); state.regions.push(r); save();
       return r;
+    },
+    renameRegion(id, name) {
+      const r = state.regions.find(x => x.id === id); name = (name || "").trim();
+      if (!r || !name || r.name === name) return;
+      r.name = name; touch(r, "region"); save();
+    },
+    setRegionStatus(id, status) {
+      const r = state.regions.find(x => x.id === id); if (!r || r.status === status) return;
+      r.status = status; touch(r, "region"); save();
+    },
+    // Move records into a direction (or null = the camp). Each gets the next free place there.
+    moveEntries(ids, regionId) {
+      regionId = regionId || null;
+      for (const id of ids) {
+        const e = state.entries.find(x => x.id === id); if (!e || (e.regionId || null) === regionId) continue;
+        e.regionId = regionId; e.spot = nextSpot(regionId); touch(e, "entry");
+      }
+      save();
+    },
+    // Merge one direction into another: its records move over, then it is removed.
+    mergeRegion(fromId, toId) {
+      if (fromId === toId || !state.regions.some(r => r.id === toId)) return;
+      this.moveEntries(state.entries.filter(e => e.regionId === fromId).sort((a, b) => (a.spot ?? 0) - (b.spot ?? 0)).map(e => e.id), toId);
+      const i = state.regions.findIndex(r => r.id === fromId); if (i < 0) return;
+      state.regions.splice(i, 1);
+      state.tombstones.push({ id: fromId, kind: "region", updatedAt: now() }); state.dirty[fromId] = "region";
+      save();
     },
     addEntries(drafts) {
       for (const d of drafts) {
-        const r = this.region(d.region), iso = new Date().toISOString();
+        const iso = new Date().toISOString();
+        const regionId = state.regions.some(r => r.id === d.regionId) ? d.regionId : null;
         const e = {
           id: uid(), v: SCHEMA, createdAt: iso, date: d.date || iso, type: d.type || "apply", title: d.title || "",
-          company: d.company || "", role: d.role || "", regionId: r.id, insight: d.insight || "",
+          company: d.company || "", role: d.role || "", regionId, spot: nextSpot(regionId), topic: (d.topic || "").trim().slice(0, 40), insight: d.insight || "",
           next: d.nextText ? { date: d.nextDate || "", text: d.nextText } : null,
           status: (d.type || "apply") === "apply" ? "waiting" : null,
           statusHistory: (d.type || "apply") === "apply" ? [{ status: "waiting", at: iso }] : [],
@@ -120,10 +180,10 @@ window.JV = window.JV || {};
     // Hand edits from the editor. Fields listed here are protected from later re-analysis.
     updateEntry(id, patch) {
       const e = state.entries.find(x => x.id === id); if (!e) return;
-      for (const [k, v] of Object.entries(patch)) {
+      for (let [k, v] of Object.entries(patch)) {
         if (JSON.stringify(e[k]) === JSON.stringify(v)) continue;
         if (k === "status" && v !== e.status) e.statusHistory = [...(e.statusHistory || []), { status: v, at: new Date().toISOString() }];
-        if (k === "region") { e.regionId = this.region(v).id; continue; }
+        if (k === "regionId") { v = v || null; if ((e.regionId || null) !== v) { e.regionId = v; e.spot = nextSpot(v); } continue; }
         e[k] = k === "skills" ? [...new Set(v.map(JV.canonSkill).filter(Boolean))] : v;
         if (["roleType", "seniority", "focus", "skills"].includes(k) && !e.edited.includes(k)) e.edited.push(k);
       }
@@ -152,7 +212,8 @@ window.JV = window.JV || {};
       const recent = state.entries.filter(e => Date.parse(e.date) >= since);
       const by = t => recent.filter(e => e.type === t).length;
       return { apply: by("apply"), connect: by("connect"), make: by("make"), learn: by("learn"), rest: by("rest"),
-        total: recent.length, allTime: state.entries.length, regions: state.regions.map(r => r.name) };
+        total: recent.length, allTime: state.entries.length, regions: state.regions.map(r => r.name),
+        camp: state.entries.filter(e => !e.regionId).length };
     },
     weekNumber() { return Math.max(1, Math.floor((now() - new Date(state.startedAt).getTime()) / (7 * 864e5)) + 1); },
 

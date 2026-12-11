@@ -6,7 +6,7 @@
   // ---------- language & static text ----------
   function applyLang() {
     const t = JV.t();
-    document.documentElement.lang = { zh: "zh-CN", en: "en", sv: "sv" }[st.lang];
+    document.documentElement.lang = st.lang === "sv" ? "sv" : "en";
     $$("[data-i18n]").forEach(n => { const v = t[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
     $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === st.lang)));
     $("#msg").placeholder = t.placeholder;
@@ -33,6 +33,7 @@
   function renderMapPane() {
     const t = JV.t(), all = st.entries, n = k => all.filter(e => e.type === k).length;
     $("#map-sub").textContent = t.mapSub(S.weekNumber(), st.regions.length);
+    renderProposal();
     const items = [["apply", "legApply", '<svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="#2F5D8C"/></svg>'],
       ["connect", "legConnect", '<svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="#B4561A" stroke-width="1.6"/></svg>'],
       ["make", "legMake", '<svg width="10" height="10" aria-hidden="true"><rect x="1" y="1" width="8" height="8" rx="1" fill="#6B4FA8"/></svg>'],
@@ -69,8 +70,12 @@
       if (r.entries?.length) {
         // Keep the job post as pasted (and its link) with the record, so it can be re-read and re-analysed later.
         const url = opts.url || text.match(/https?:\/\/\S+/)?.[0] || "";
-        drafts = drafts.concat(r.entries.map(d => d.type === "apply"
-          ? { ...d, source: { url, text: (opts.sourceText || text).slice(0, 12000) }, _meta: { model: r.model } } : d));
+        drafts = drafts.concat(r.entries.map(d => {
+          // The AI names a direction only from the user's own list; anything else goes to the camp.
+          const dir = S.findRegion(d.region);
+          d = { ...d, regionId: dir && (dir.status || "active") === "active" ? dir.id : "" };
+          return d.type === "apply" ? { ...d, source: { url, text: (opts.sourceText || text).slice(0, 12000) }, _meta: { model: r.model } } : d;
+        }));
       }
       setQuick(r.quickReplies);
     } catch (err) {
@@ -114,17 +119,76 @@
         ${(() => { const dup = d.type === "apply" && S.findDuplicate(d); return dup ? `<p class="dup">${esc(t.dupWarn(t.dateFmt(new Date(dup.date))))}</p>` : ""; })()}
         <div class="draft-row"><span class="chip ${esc(d.type)}">${esc(t.types[d.type] || d.type)}</span>
           <span class="draft-title" contenteditable="true" data-i="${i}" data-k="title">${esc(d.title || [d.role, d.company].filter(Boolean).join(" · "))}</span></div>
-        ${d.region ? `<div class="field"><span>${esc(t.fArea)}</span><span contenteditable="true" data-i="${i}" data-k="region">${esc(d.region)}</span></div>` : ""}
+        <div class="field"><span>${esc(t.fArea)}</span><span class="dir-pick">${dirSelect(d.regionId, `data-i="${i}"`)}
+          ${d.regionId === "__new" ? `<input class="dir-new" data-i="${i}" placeholder="${esc(t.dirNewName)}" value="${esc(d.newRegion || "")}">` : ""}</span></div>
         ${d.insight ? `<div class="field"><span>${esc(t.fInsight)}</span><span contenteditable="true" data-i="${i}" data-k="insight">${esc(d.insight)}</span></div>` : ""}
         ${d.nextText ? `<div class="field"><span>${esc(t.fNext)}</span><span>${esc([d.nextDate, d.nextText].filter(Boolean).join(" · "))}</span></div>` : ""}
       </div>`).join("");
     $$("#drafts-list [contenteditable]").forEach(n => n.addEventListener("input", () => { drafts[n.dataset.i][n.dataset.k] = n.textContent; }));
+    $$("#drafts-list select.dir").forEach(n => n.addEventListener("change", () => { drafts[n.dataset.i].regionId = n.value; renderDrafts(); if (n.value === "__new") $(`#drafts-list .dir-new[data-i="${n.dataset.i}"]`)?.focus(); }));
+    $$("#drafts-list .dir-new").forEach(n => n.addEventListener("input", () => { drafts[n.dataset.i].newRegion = n.value; }));
   }
+  // A direction picker: the camp, the open directions, and "new direction…".
+  // `current` may be a paused or closed direction (an existing record), which is kept in the list.
+  function dirSelect(current, attrs, { allowNew = true } = {}) {
+    const t = JV.t(), list = S.activeRegions();
+    const cur = st.regions.find(r => r.id === current);
+    if (cur && !list.includes(cur)) list.push(cur);
+    const o = (v, l) => `<option value="${esc(v)}"${(current || "") === v ? " selected" : ""}>${esc(l)}</option>`;
+    return `<select class="dir" ${attrs} aria-label="${esc(t.fArea)}">${o("", t.camp)}${list.map(r => o(r.id, r.name)).join("")}${allowNew ? o("__new", t.dirNew) : ""}</select>`;
+  }
+  JV.dirSelect = dirSelect;
   $("#drafts-save").addEventListener("click", () => {
+    for (const d of drafts) if (d.regionId === "__new") d.regionId = S.createRegion(d.newRegion)?.id || "";
     const n = drafts.length; S.addEntries(drafts); drafts = [];
     st.chat.push({ role: "ai", text: JV.t().saved(n) }); S.save();
-    renderDrafts(); renderChat(); renderMapPane();
+    renderDrafts(); renderChat(); renderMapPane(); renderProposal();
   });
+
+  // ---------- suggesting a new direction ----------
+  // When 3 or more records in the camp share a theme, and at least one is an application or something
+  // the user made, suggest opening that theme as a direction. At most one new suggestion a day;
+  // "not yet" waits for 3 more such records, "not this" never asks about that theme again.
+  const today = () => new Date().toISOString().slice(0, 10);
+  const inCamp = e => !e.regionId || !st.regions.some(r => r.id === e.regionId);
+  function candidate() {
+    const P = st.proposals, groups = {};
+    for (const e of st.entries) {
+      if (!inCamp(e) || !e.topic) continue;
+      const k = S.norm(e.topic); (groups[k] = groups[k] || { key: k, label: e.topic, list: [] }).list.push(e);
+    }
+    return Object.values(groups)
+      .filter(g => g.list.length >= 3 && g.list.some(e => e.type === "apply" || e.type === "make"))
+      .filter(g => !P.dismissed[g.key] && !(P.snoozed[g.key] && g.list.length < P.snoozed[g.key] + 3) && !S.findRegion(g.label))
+      .sort((a, b) => b.list.length - a.list.length)[0] || null;
+  }
+  JV.proposalCandidate = candidate;
+  function renderProposal() {
+    const box = $("#proposal"), P = st.proposals, t = JV.t();
+    let c = null;
+    if (P.current?.day === today()) c = candidate(), c = c && c.key === P.current.key ? c : null;
+    else if (P.lastShown !== today() && (c = candidate())) { P.current = { key: c.key, day: today() }; P.lastShown = today(); S.save(); }
+    box.hidden = !c; if (!c) return;
+    box.innerHTML = `<p>${esc(t.propose(c.list.length, c.label))}</p>
+      <div class="token-row"><label class="sr-only" for="prop-name">${esc(t.dirNewName)}</label><input id="prop-name" value="${esc(c.label)}">
+        <button class="btn primary" type="button" id="prop-open">${esc(t.proposeOpen)}</button></div>
+      <div class="row"><button class="btn" type="button" id="prop-later">${esc(t.proposeLater)}</button><button class="btn" type="button" id="prop-no">${esc(t.proposeNo)}</button></div>`;
+    const done = () => { P.current = null; S.save(); box.hidden = true; };
+    $("#prop-open").addEventListener("click", () => openDirection($("#prop-name").value || c.label, c.list.map(e => e.id), done));
+    $("#prop-later").addEventListener("click", () => { P.snoozed[c.key] = c.list.length; done(); });
+    $("#prop-no").addEventListener("click", () => { P.dismissed[c.key] = true; done(); });
+  }
+  // Open a direction from records in the camp: a new road grows on the map and the records walk over to it.
+  function openDirection(name, ids, done) {
+    const from = JV.mapPositions ? JV.mapPositions() : {};
+    const r = S.createRegion(name); if (!r) return;
+    S.moveEntries(ids, r.id); done && done();
+    st.chat.push({ role: "ai", text: JV.t().opened(r.name) }); S.save();
+    renderAll();
+    JV.mapAnimate = { regionId: r.id, from };
+    if (window.matchMedia("(max-width: 899px)").matches) go("map"); else JV.renderMap($("#map"));
+  }
+  JV.openDirection = openDirection;
   $("#drafts-discard").addEventListener("click", () => { drafts = []; renderDrafts(); });
 
   // ---------- weekly review ----------
@@ -154,6 +218,7 @@
       ${top.length ? `<div class="kw"><h3>${esc(t.jd)}</h3>${top.map(([k, n]) => `
         <div class="kw-row"><span>${esc(k)}</span><div class="bar" role="img" aria-label="${esc(t.jdLine(k, n, posts.length))}"><i style="width:${Math.round(100 * n / posts.length)}%"></i></div><span class="muted">${n}</span></div>`).join("")}</div>` : ""}
       <p class="status-line">${esc(t.status(waiting, interviews))}</p>
+      ${directionsHtml()}
       <section class="records"><h3>${esc(t.allRecords(st.entries.length))}</h3>
         ${st.entries.length ? [...st.entries].sort((x, y) => y.date.localeCompare(x.date)).map(e => `
           <button class="rec" data-open="${esc(e.id)}"><span class="chip ${esc(e.type)}">${esc(t.types[e.type])}</span>
@@ -162,6 +227,46 @@
       </section>
       <p class="byline"><svg viewBox="0 0 789 873" aria-hidden="true"><path d="M330,0 L789,0 L518,873 L360,873 L636,107 L288,107 Z M38,763 L366,763 L330,873 L0,873 Z"/></svg>a Jvision product</p>`;
     bindOpen($("#view-review"));
+    bindDirections($("#view-review"));
+  }
+
+  // ---------- your directions (in Review) ----------
+  let dirEdit = null; // { id, mode: "rename" | "merge" }
+  function directionsHtml() {
+    const t = JV.t(), count = id => st.entries.filter(e => e.regionId === id).length;
+    const camp = st.entries.filter(inCamp).length;
+    const order = { active: 0, paused: 1, closed: 2 };
+    const rows = [...st.regions].sort((a, b) => (order[a.status || "active"] - order[b.status || "active"]) || a.slot - b.slot).map(r => {
+      const status = r.status || "active", editing = dirEdit?.id === r.id;
+      let body = `<span class="dir-name">${esc(r.name)}</span><span class="muted small">${esc(t.dirCount(count(r.id)))} · ${esc(t.dirStatus[status])}</span>`;
+      if (editing && dirEdit.mode === "rename") body = `<input class="dir-rename" data-id="${esc(r.id)}" value="${esc(r.name)}" aria-label="${esc(t.dirRename)}"><button class="btn" data-act="rename-ok" data-id="${esc(r.id)}">${esc(t.save)}</button>`;
+      if (editing && dirEdit.mode === "merge") body = `<span class="muted small">${esc(t.dirMergeInto(r.name))}</span><select class="dir-merge" data-id="${esc(r.id)}">${st.regions.filter(x => x.id !== r.id).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select><button class="btn" data-act="merge-ok" data-id="${esc(r.id)}">${esc(t.dirMerge)}</button>`;
+      const acts = editing ? `<button class="btn" data-act="cancel">${esc(t.cancel)}</button>` : [
+        ["rename", t.dirRename], st.regions.length > 1 && ["merge", t.dirMerge],
+        status === "active" ? ["pause", t.dirPause] : status === "paused" ? ["resume", t.dirResume] : null,
+        status === "closed" ? ["reopen", t.dirReopen] : ["close", t.dirClose],
+      ].filter(Boolean).map(([a, l]) => `<button class="btn" data-act="${a}" data-id="${esc(r.id)}">${esc(l)}</button>`).join("");
+      return `<div class="dir-row ${esc(status)}"><div class="dir-main">${body}</div><div class="dir-acts">${acts}</div></div>`;
+    }).join("");
+    return `<section class="dirs"><h3>${esc(t.dirsTitle)}</h3>
+      ${rows || `<p class="empty">${esc(t.dirsEmpty)}</p>`}
+      <div class="dir-row camp"><div class="dir-main"><span class="dir-name">${esc(t.camp)}</span><span class="muted small">${esc(t.campNote(camp))}</span></div></div>
+      <form class="token-row" id="dir-add"><label class="sr-only" for="dir-add-in">${esc(t.dirNewName)}</label><input id="dir-add-in" placeholder="${esc(t.dirNewName)}"><button class="btn" type="submit">${esc(t.dirAdd)}</button></form>
+    </section>`;
+  }
+  function bindDirections(root) {
+    root.querySelectorAll(".dirs [data-act]").forEach(b => b.addEventListener("click", () => {
+      const id = b.dataset.id, a = b.dataset.act;
+      if (a === "rename" || a === "merge") dirEdit = { id, mode: a };
+      else if (a === "cancel") dirEdit = null;
+      else if (a === "rename-ok") { S.renameRegion(id, root.querySelector(`.dir-rename[data-id="${id}"]`).value); dirEdit = null; }
+      else if (a === "merge-ok") { S.mergeRegion(id, root.querySelector(`.dir-merge[data-id="${id}"]`).value); dirEdit = null; }
+      else S.setRegionStatus(id, { pause: "paused", resume: "active", close: "closed", reopen: "active" }[a]);
+      renderAll();
+      if (dirEdit) root.querySelector(".dir-rename, .dir-merge")?.focus();
+    }));
+    root.querySelector(".dir-rename")?.addEventListener("keydown", ev => { if (ev.key === "Enter") root.querySelector('[data-act="rename-ok"]').click(); });
+    root.querySelector("#dir-add")?.addEventListener("submit", ev => { ev.preventDefault(); if (S.createRegion($("#dir-add-in").value)) renderAll(); });
   }
 
   function bindOpen(root) { root.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => JV.openEntry(b.dataset.open))); }
