@@ -20,11 +20,12 @@ window.JV = window.JV || {};
     if (!JV.aiEnabled) return demo(message);
     const res = await fetch(cfg.AI_URL, {
       method: "POST",
-      headers: Object.assign({ "Content-Type": "application/json" },
+      headers: Object.assign({ "Content-Type": "application/json" }, JV.clientHeaders(),
         JV.getToken() ? { "x-waymark-token": JV.getToken() } : {},
         cfg.SUPABASE_ANON_KEY ? { Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`, apikey: cfg.SUPABASE_ANON_KEY } : {}),
       body: JSON.stringify(payload),
     });
+    JV.checkUpgradeResponse(res);
     if (!res.ok) { const e = new Error("AI " + res.status); e.status = res.status; throw e; }
     const data = await res.json();
     return { reply: data.reply || "", quickReplies: data.quickReplies || [], entries: data.entries || [], model: data.model || "" };

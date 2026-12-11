@@ -5,6 +5,19 @@
 import { handleJobs, runDiscovery } from "./jobs.js";
 
 let cors = {};
+
+// ---------- version management ----------
+// Oldest app version this Worker still serves. Raise it (here, or with the MIN_CLIENT variable in the
+// Cloudflare dashboard, which wins) when an old app would break things: it then gets 426 and asks the user to reload.
+// Apps from before version management send no version and count as 0.0.0, so keep this at 0.0.0 until you mean to retire them.
+const MIN_CLIENT = "0.0.0";
+// Contract with the app. Bump when a request or response changes in a way an older app can't handle.
+const API_VERSION = 1;
+const cmpVersion = (a, b) => {
+  const pa = String(a || "0").split(".").map(Number), pb = String(b || "0").split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d > 0 ? 1 : -1; }
+  return 0;
+};
 const LANG_NAME = { zh: "Simplified Chinese", en: "English", sv: "Swedish" };
 
 // JSON shape Gemini must return (structured output).
@@ -82,10 +95,19 @@ export default {
   const GEMINI_MODEL = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   cors = {
     "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "https://jie5566.github.io",
-    "Access-Control-Allow-Headers": "content-type, x-waymark-token",
+    "Access-Control-Allow-Headers": "content-type, x-waymark-token, x-waymark-client, x-waymark-api",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Expose-Headers": "x-waymark-api, x-waymark-min-client",
+    "x-waymark-api": String(API_VERSION),
   };
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // Too old to talk to: tell the app to reload instead of letting it write data in an old shape.
+  const minClient = env.MIN_CLIENT || MIN_CLIENT;
+  const client = req.headers.get("x-waymark-client") || "0.0.0";
+  if (cmpVersion(client, minClient) < 0) {
+    return new Response(JSON.stringify({ error: "upgrade_required", minClient }), {
+      status: 426, headers: { ...cors, "x-waymark-min-client": minClient, "Content-Type": "application/json" } });
+  }
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: cors });
   // Private use: only requests carrying the access code (secret APP_TOKEN) are served.
   if (env.APP_TOKEN && req.headers.get("x-waymark-token") !== env.APP_TOKEN) return json({ error: "unauthorized" }, 401);

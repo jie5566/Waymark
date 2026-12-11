@@ -1,4 +1,4 @@
-// Waymark data store (schema v2).
+// Waymark data store (schema v2; the current number lives in version.js as JV.DATA_SCHEMA).
 // Local-first: everything lives in this browser (localStorage) and, when an access code is set,
 // syncs to the cloud (see sync.js). Every change goes through this file so it can be tracked.
 //
@@ -14,11 +14,15 @@
 window.JV = window.JV || {};
 (function () {
   const KEY = "waymark.v1";
-  const SCHEMA = 2;
+  const SCHEMA = JV.DATA_SCHEMA || 2;
   const blank = () => ({ schema: SCHEMA, lang: "zh", quiet: false, regions: [], entries: [], chat: [],
     startedAt: new Date().toISOString(), tombstones: [], dirty: {}, lastSync: 0 });
   let state;
   try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { state = blank(); }
+  // Saved by a newer version of the app (e.g. this tab is an old cached copy): keep the data as is and ask for a reload.
+  if ((state.schema || 0) > SCHEMA) JV.requireUpdate && JV.requireUpdate("local data schema " + state.schema);
+  // A record written by newer code than this copy understands.
+  const tooNew = it => !it.deleted && it.kind === "entry" && (it.data?.v || 0) > SCHEMA;
 
   const listeners = [];
   const save = () => {
@@ -33,25 +37,43 @@ window.JV = window.JV || {};
   JV.STATUSES = ["waiting", "no_reply", "rejected", "interview", "offer"];
   JV.ANALYSIS_VERSION = 2;
 
-  // ---------- migration v1 -> v2 ----------
+  // ---------- migrations ----------
+  // One step per schema number. To change the shape of saved data:
+  //   1. bump JV.DATA_SCHEMA in version.js,
+  //   2. add MIGRATIONS[<new number>] below that upgrades one entry (and regions if needed) from the number before,
+  //   3. keep every old step: a device that skipped versions runs them all, in order.
+  // Each step returns true when it changed something. Entries carry their own schema number in e.v.
+  const MIGRATIONS = {
+    2: {
+      region(r) { if (r.updatedAt) return false; r.updatedAt = Date.parse(r.createdAt) || now(); return true; },
+      entry(e) {
+        const t = Date.parse(e.date) || now();
+        e.createdAt = e.createdAt || e.date; e.updatedAt = t;
+        e.statusHistory = e.status ? [{ status: e.status, at: e.date }] : [];
+        e.source = e.source || {};
+        if (!e.skills?.length && e.keywords?.length) e.skills = e.keywords;
+        e.skills = (e.skills || []).map(k => JV.canonSkill ? JV.canonSkill(k) : k);
+        e.ai = (e.focus || e.skills?.length) ? { version: 1, at: e.date, roleType: e.roleType || "", seniority: e.seniority || "",
+          focus: e.focus || null, skills: e.skills || [], skillsRaw: e.keywords || e.skills || [] } : null;
+        e.edited = e.edited || [];
+        delete e.keywords;
+        return true;
+      },
+    },
+  };
+
   function migrate() {
     let changed = false;
-    for (const r of state.regions) if (!r.updatedAt) { r.updatedAt = Date.parse(r.createdAt) || now(); state.dirty[r.id] = "region"; changed = true; }
-    for (const e of state.entries) {
-      if (e.v >= 2) continue;
-      const t = Date.parse(e.date) || now();
-      e.v = 2; e.createdAt = e.createdAt || e.date; e.updatedAt = t;
-      e.statusHistory = e.status ? [{ status: e.status, at: e.date }] : [];
-      e.source = e.source || {};
-      if (!e.skills?.length && e.keywords?.length) e.skills = e.keywords;
-      e.skills = (e.skills || []).map(k => JV.canonSkill ? JV.canonSkill(k) : k);
-      e.ai = (e.focus || e.skills?.length) ? { version: 1, at: e.date, roleType: e.roleType || "", seniority: e.seniority || "",
-        focus: e.focus || null, skills: e.skills || [], skillsRaw: e.keywords || e.skills || [] } : null;
-      e.edited = e.edited || [];
-      delete e.keywords;
-      state.dirty[e.id] = "entry"; changed = true;
+    for (let n = 2; n <= SCHEMA; n++) {
+      const step = MIGRATIONS[n]; if (!step) continue;
+      if (step.region) for (const r of state.regions) if (step.region(r)) { state.dirty[r.id] = "region"; changed = true; }
+      if (step.entry) for (const e of state.entries) {
+        if ((e.v || 1) >= n) continue;
+        step.entry(e); e.v = n; state.dirty[e.id] = "entry"; changed = true;
+      }
     }
-    if (state.schema !== SCHEMA) { state.schema = SCHEMA; changed = true; }
+    // Only ever move the schema number up: a newer copy's data must not be relabelled as older.
+    if ((state.schema || 0) < SCHEMA) { state.schema = SCHEMA; changed = true; }
     if (changed) save();
   }
 
@@ -81,7 +103,7 @@ window.JV = window.JV || {};
       for (const d of drafts) {
         const r = this.region(d.region), iso = new Date().toISOString();
         const e = {
-          id: uid(), v: 2, createdAt: iso, date: d.date || iso, type: d.type || "apply", title: d.title || "",
+          id: uid(), v: SCHEMA, createdAt: iso, date: d.date || iso, type: d.type || "apply", title: d.title || "",
           company: d.company || "", role: d.role || "", regionId: r.id, insight: d.insight || "",
           next: d.nextText ? { date: d.nextDate || "", text: d.nextText } : null,
           status: (d.type || "apply") === "apply" ? "waiting" : null,
@@ -143,6 +165,7 @@ window.JV = window.JV || {};
     merge(items, { markDirty = false } = {}) {
       let n = 0;
       for (const it of items) {
+        if (tooNew(it)) { JV.requireUpdate && JV.requireUpdate("synced entry schema " + it.data.v); continue; }
         const list = it.kind === "region" ? state.regions : state.entries;
         const i = list.findIndex(x => x.id === it.id);
         const cur = i >= 0 ? list[i] : state.tombstones.find(t => t.id === it.id);
@@ -163,6 +186,7 @@ window.JV = window.JV || {};
     },
     importJSON(obj) {
       if (!obj || obj.app !== "waymark" || !Array.isArray(obj.entries)) throw new Error("not a Waymark backup");
+      if ((obj.schema || 0) > SCHEMA) { JV.requireUpdate && JV.requireUpdate("backup schema " + obj.schema); throw new Error("backup from a newer version"); }
       if (obj.startedAt && Date.parse(obj.startedAt) < Date.parse(state.startedAt)) state.startedAt = obj.startedAt;
       const items = [
         ...(obj.regions || []).map(r => ({ kind: "region", id: r.id, updatedAt: r.updatedAt || Date.parse(r.createdAt) || 1, data: r })),
