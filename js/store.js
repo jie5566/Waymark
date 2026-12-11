@@ -185,8 +185,10 @@ window.JV = window.JV || {};
       return n;
     },
     // Delete everything this app keeps in this browser (the access code stays, so the app still works).
-    wipeLocal() {
-      try { for (const k of Object.keys(localStorage)) if (k.startsWith("waymark.") && k !== "waymark.token") localStorage.removeItem(k); } catch { /* storage off */ }
+    // Clears this device's copy. Signing in stays unless {all: true} (signing out, deleting the account).
+    wipeLocal({ all = false } = {}) {
+      const keep = all ? [] : ["waymark.token", "waymark.session", "waymark.account"];
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith("waymark.") && !keep.includes(k)) localStorage.removeItem(k); } catch { /* storage off */ }
     },
     importJSON(obj) {
       if (!obj || obj.app !== "waymark" || !Array.isArray(obj.entries)) throw new Error("not a Waymark backup");

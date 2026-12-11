@@ -10,7 +10,6 @@
     $$("[data-i18n]").forEach(n => { const v = t[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
     $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === st.lang)));
     $("#msg").placeholder = t.placeholder;
-    const badge = $("#mode-badge"); badge.hidden = JV.aiEnabled; badge.textContent = t.demo;
     $("#quiet").checked = st.quiet;
     renderAll();
   }
@@ -45,7 +44,7 @@
   // ---------- conversation ----------
   function renderChat() {
     const box = $("#chat"), t = JV.t();
-    const msgs = st.chat.length ? st.chat : [{ role: "ai", text: t.hello }];
+    const msgs = st.chat.length ? st.chat : [{ role: "ai", text: t.hello }, ...(JV.aiEnabled ? [] : [{ role: "ai", text: t.helloSimple }])];
     box.innerHTML = msgs.map(m => `<div class="msg ${m.role === "ai" ? "ai" : "me"}">${esc(m.text)}</div>`).join("") + (busy ? '<div class="msg ai typing">…</div>' : "");
     box.scrollTop = box.scrollHeight;
   }
@@ -59,6 +58,13 @@
     st.chat.push({ role: "me", text: opts.display || text }); busy = true; setQuick([]); renderChat(); S.save();
     try {
       const r = await JV.ask(text);
+      // Without the AI the companion still logs it, using simple rules; say why once, quietly.
+      if (r.degraded) {
+        const note = { limit: JV.t().aiLimit, signin: JV.t().aiSignin, error: JV.t().aiError }[r.degraded];
+        if (note && !st.chat.slice(-6).some(m => m.text === note)) st.chat.push({ role: "ai", text: note });
+        // A job picked from Today's jobs already has its full profile: keep it rather than the simple guess.
+        if (opts.fallback) r.entries = [opts.fallback];
+      }
       if (r.reply) st.chat.push({ role: "ai", text: r.reply });
       if (r.entries?.length) {
         // Keep the job post as pasted (and its link) with the record, so it can be re-read and re-analysed later.
@@ -72,8 +78,8 @@
         // Wrong or missing access code: ask for it, and put the message back so nothing is lost.
         st.chat.pop(); if (!opts.display) $("#msg").value = text; showToken(true);
       } else {
-        st.chat.push({ role: "ai", text: err.status === 429 ? JV.t().aiLimit : JV.t().aiError });
-        drafts.push(opts.fallback || { type: "apply", title: text.slice(0, 60), region: st.regions[0]?.name });
+        // Only reached when the app must reload (426): keep the message so nothing is lost.
+        st.chat.pop(); if (!opts.display) $("#msg").value = text;
       }
     }
     busy = false; S.save(); renderChat(); renderDrafts();
@@ -201,7 +207,10 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  function renderAll() { renderMapPane(); renderChat(); renderDrafts(); JV.renderPicks && JV.renderPicks(); const v = document.body.dataset.view; if (v === "review") renderReview(); if (v === "skills") renderSkills(); }
+  // "Simple mode" when this device has no AI (not signed in); tapping it opens Settings to sign in.
+  function renderBadge() { const b = $("#mode-badge"); b.hidden = JV.aiEnabled; b.textContent = JV.t().simple; }
+  $("#mode-badge").addEventListener("click", () => JV.openSettings());
+  function renderAll() { renderBadge(); renderMapPane(); renderChat(); renderDrafts(); JV.renderPicks && JV.renderPicks(); const v = document.body.dataset.view; if (v === "review") renderReview(); if (v === "skills") renderSkills(); }
   function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
 
   JV.refresh = () => renderAll();

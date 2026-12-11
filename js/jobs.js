@@ -8,7 +8,8 @@ window.JV = window.JV || {};
   const OPEN_KEY = "waymark.picksOpen";
   let data = null, loadedAt = 0, loading = null;
 
-  const enabled = () => !!(cfg.AI_URL && JV.getToken());
+  // Job discovery is set up for the owner only for now; it opens to everyone as a module later.
+  const enabled = () => JV.hasCloud() && JV.isOwner();
   const isOpen = () => { try { return localStorage.getItem(OPEN_KEY) === "1"; } catch { return false; } };
   const setOpen = v => { try { localStorage.setItem(OPEN_KEY, v ? "1" : "0"); } catch { /* storage off */ } };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -16,7 +17,7 @@ window.JV = window.JV || {};
   JV.jobsApi = async function (body) {
     const res = await fetch(cfg.AI_URL.replace(/\/$/, "") + "/jobs", {
       method: "POST",
-      headers: Object.assign({ "Content-Type": "application/json", "x-waymark-token": JV.getToken() }, JV.clientHeaders()),
+      headers: Object.assign({ "Content-Type": "application/json" }, JV.authHeaders(), JV.clientHeaders()),
       body: JSON.stringify(body),
     });
     JV.checkUpgradeResponse(res);
@@ -93,7 +94,9 @@ window.JV = window.JV || {};
   // Settings → Job discovery. Called from the settings drawer.
   JV.renderJobSettings = async function (root) {
     const t = JV.t(), J = t.jobs;
-    if (!enabled()) { root.innerHTML = `<h3>${esc(J.setTitle)}</h3><p class="muted small">${esc(J.setNeedsToken)}</p>`; return; }
+    // Owner only for now: everyone else doesn't see the section at all.
+    if (!enabled()) { root.innerHTML = ""; root.hidden = true; return; }
+    root.hidden = false;
     root.innerHTML = `<h3>${esc(J.setTitle)}</h3><p class="muted small">${esc(J.setLead)}</p><p class="muted small">${esc(t.syncing)}</p>`;
     let s;
     try { s = (await JV.jobsApi({ action: "settings" })).settings; }

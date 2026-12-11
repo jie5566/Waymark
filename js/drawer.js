@@ -102,28 +102,76 @@ window.JV = window.JV || {};
   async function post(path, body = {}) {
     const cfg = window.JV_CONFIG || {};
     const res = await fetch(cfg.AI_URL.replace(/\/$/, "") + path, {
-      method: "POST", headers: { "Content-Type": "application/json", "x-waymark-token": JV.getToken() }, body: JSON.stringify(body) });
+      method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, JV.authHeaders(), JV.clientHeaders()), body: JSON.stringify(body) });
     if (!res.ok) throw Object.assign(new Error(path + " " + res.status), { status: res.status });
     return res.json();
   }
 
-  // ---------- settings: access code, sync, backup ----------
-  JV.openSettings = function () {
-    const t = JV.t(), st = JV.store.state, has = !!JV.getToken();
+  // ---------- settings: account, sync, backup ----------
+  let pendingEmail = ""; // between "send code" and "sign in"
+  function renderAccount(root) {
+    const t = JV.t(), st = JV.store.state, cloud = JV.hasCloud();
     const last = st.lastSyncAt ? t.syncedAt(new Date(st.lastSyncAt).toLocaleString()) : t.neverSynced;
+    const syncRow = cloud ? `<div class="row"><button class="btn" id="sync-now">${esc(t.syncNow)}</button><span class="muted small" id="sync-msg">${esc(last)}</span></div>` : "";
+    let html = `<h3>${esc(t.accountTitle)}</h3>`;
+    if (JV.signedIn()) {
+      html += `<p class="small">${esc(t.signedInAs(JV.account?.email || ""))}</p>${syncRow}
+        <p class="muted small">${esc(t.signOutLead)}</p><div class="row"><button class="btn" id="sign-out">${esc(t.signOut)}</button></div>`;
+    } else if (pendingEmail) {
+      html += `<p class="muted small">${esc(t.codeSent(pendingEmail))}</p>
+        <form class="token-row" id="code-form"><label class="sr-only" for="code-in">${esc(t.codeLabel)}</label>
+          <input id="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="${esc(t.codeLabel)}">
+          <button class="btn primary" type="submit">${esc(t.verify)}</button></form>
+        <div class="row"><button class="btn" type="button" id="change-email">${esc(t.changeEmail)}</button></div>`;
+    } else {
+      html += `<p class="muted small">${esc(t.accountLeadOut)}</p>
+        <form class="token-row" id="email-form"><label class="sr-only" for="email-in">${esc(t.emailLabel)}</label>
+          <input id="email-in" type="email" autocomplete="email" placeholder="${esc(t.emailPlaceholder)}">
+          <button class="btn primary" type="submit">${esc(t.sendCode)}</button></form>`;
+      if (JV.getToken()) html += syncRow;
+    }
+    html += `<p class="form-msg small" id="account-msg" role="status"></p>`;
+    if (JV.getToken()) {
+      html += `<details><summary class="small">${esc(t.legacyTitle)}</summary><p class="muted small">${esc(t.legacyLead)}</p>
+        <div class="row"><button class="btn" type="button" id="legacy-remove">${esc(t.legacyRemove)}</button></div></details>`;
+    }
+    root.innerHTML = html;
+    const msg = root.querySelector("#account-msg");
+    const errText = e => ({ bad_email: t.badEmail, too_soon: t.tooSoon(e.data?.retryIn || 45), too_many: t.tooMany, email_unavailable: t.emailUnavailable,
+      code_wrong: t.codeWrong(e.data?.triesLeft ?? 0), code_expired: t.codeExpired })[e.message] || t.authFailed;
+    root.querySelector("#email-form")?.addEventListener("submit", async ev => {
+      ev.preventDefault(); const email = root.querySelector("#email-in").value.trim(); if (!email) return;
+      const b = ev.target.querySelector("button"); b.disabled = true; msg.textContent = t.sending;
+      try { await JV.authStart(email); pendingEmail = email; renderAccount(root); root.querySelector("#code-in")?.focus(); }
+      catch (e) { b.disabled = false; msg.textContent = errText(e); }
+    });
+    root.querySelector("#code-form")?.addEventListener("submit", async ev => {
+      ev.preventDefault(); const code = root.querySelector("#code-in").value.trim(); if (!code) return;
+      const b = ev.target.querySelector("button"); b.disabled = true; msg.textContent = t.verifying;
+      try {
+        await JV.authVerify(pendingEmail, code); pendingEmail = "";
+        // Signed in: fetch everything in the account, then show the app with it.
+        JV.sync && await JV.sync({ force: true }).catch(() => {});
+        JV.loadPicks && JV.loadPicks(true);
+        JV.openSettings();
+      } catch (e) { b.disabled = false; msg.textContent = errText(e); }
+    });
+    root.querySelector("#change-email")?.addEventListener("click", () => { pendingEmail = ""; renderAccount(root); });
+    root.querySelector("#sign-out")?.addEventListener("click", ev => { ev.target.disabled = true; JV.signOut(); });
+    root.querySelector("#legacy-remove")?.addEventListener("click", () => { JV.setToken(""); JV.openSettings(); });
+    root.querySelector("#sync-now")?.addEventListener("click", async () => {
+      const m = root.querySelector("#sync-msg"); m.textContent = t.syncing;
+      try { const r = await JV.sync({ force: true }); m.textContent = t.syncDone(r.sent, r.received); }
+      catch (err) { m.textContent = err.status === 401 ? t.tokenWrong : t.syncFailed; }
+    });
+  }
+
+  JV.openSettings = function () {
+    const t = JV.t(), st = JV.store.state, has = JV.hasCloud();
     open(`
       <div class="drawer-body">
         <header class="drawer-head"><h2>${esc(t.settings)}</h2><button type="button" class="icon-btn" data-close aria-label="${esc(t.close)}">×</button></header>
-        <section class="set-sec">
-          <h3>${esc(t.syncTitle)}</h3>
-          <p class="muted small">${esc(t.syncLead)}</p>
-          <form class="token-row" id="set-token">
-            <label class="sr-only" for="set-token-in">${esc(t.tokenLabel)}</label>
-            <input id="set-token-in" type="password" autocomplete="current-password" placeholder="${esc(has ? t.tokenIsSet : t.tokenPlaceholder)}">
-            <button class="btn" type="submit">${esc(t.tokenSave)}</button>
-          </form>
-          <div class="row"><button class="btn primary" id="sync-now"${has ? "" : " disabled"}>${esc(t.syncNow)}</button><span class="muted small" id="sync-msg">${esc(has ? last : t.syncNeedsToken)}</span></div>
-        </section>
+        <section class="set-sec" id="set-account"></section>
         <section class="set-sec" id="set-jobs"></section>
         <section class="set-sec">
           <h3>${esc(t.backupTitle)}</h3>
@@ -136,7 +184,7 @@ window.JV = window.JV || {};
         </section>
         <section class="set-sec">
           <h3>${esc(t.usageTitle)}</h3>
-          <p class="muted small" id="usage-msg" role="status">${esc(has ? t.usageLoading : t.usageNeedsToken)}</p>
+          <p class="muted small" id="usage-msg" role="status">${esc(has ? t.usageLoading : t.usageSignIn)}</p>
         </section>
         <section class="set-sec">
           <h3>${esc(t.wipeTitle)}</h3>
@@ -144,18 +192,16 @@ window.JV = window.JV || {};
           <div class="row"><button class="btn" id="wipe">${esc(t.wipeBtn)}</button></div>
           <p class="muted small" id="wipe-msg" role="status"></p>
         </section>
+        ${JV.signedIn() ? `<section class="set-sec">
+          <h3>${esc(t.delAccTitle)}</h3>
+          <p class="muted small">${esc(t.delAccLead)}</p>
+          <div class="row"><button class="btn danger" id="del-account">${esc(t.delAccBtn)}</button></div>
+          <p class="muted small" id="del-account-msg" role="status"></p>
+        </section>` : ""}
       </div>`, () => JV.refresh && JV.refresh());
 
+    renderAccount($("#set-account"));
     if (JV.renderJobSettings) JV.renderJobSettings($("#set-jobs"));
-    $("#set-token").addEventListener("submit", ev => {
-      ev.preventDefault(); const v = $("#set-token-in").value.trim(); if (!v) return;
-      JV.setToken(v); JV.loadPicks && JV.loadPicks(true); JV.openSettings(); JV.sync && JV.sync({ force: true }).then(() => JV.openSettings()).catch(() => JV.openSettings());
-    });
-    $("#sync-now").addEventListener("click", async () => {
-      const m = $("#sync-msg"); m.textContent = t.syncing;
-      try { const r = await JV.sync({ force: true }); m.textContent = t.syncDone(r.sent, r.received); }
-      catch (err) { m.textContent = err.status === 401 ? t.tokenWrong : err.status === 403 ? t.syncNotEnabled : t.syncFailed; }
-    });
     $("#bk-export").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(JV.store.exportJSON(), null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
@@ -166,7 +212,7 @@ window.JV = window.JV || {};
     if (JV.syncEnabled && JV.syncEnabled()) post("/usage").then(u => {
       const n = v => Number(v || 0).toLocaleString(), el = $("#usage-msg"); if (!el) return;
       el.innerHTML = [t.usageToday(u.today.calls, u.limit), t.usageMonth(u.month.calls, n(u.month.total)),
-        t.usageJobs(u.jobsMonth.calls, n(u.jobsMonth.total))].map(esc).join("<br>");
+        u.jobsMonth ? t.usageJobs(u.jobsMonth.calls, n(u.jobsMonth.total)) : ""].filter(Boolean).map(esc).join("<br>");
     }).catch(() => { const m = $("#usage-msg"); if (m) m.textContent = t.usageFailed; });
 
     // Delete all data: cloud first (when synced), then this device. Two taps.
@@ -178,6 +224,14 @@ window.JV = window.JV || {};
         if (JV.syncEnabled && JV.syncEnabled()) await post("/account/delete", { confirm: "DELETE" });
         JV.store.wipeLocal(); location.reload();
       } catch { wipe.disabled = false; m.textContent = t.wipeFailed; }
+    });
+    // Delete the account: everything in the cloud, every session, then this device. Two taps.
+    const delAcc = $("#del-account");
+    delAcc?.addEventListener("click", async () => {
+      if (!delAcc.dataset.confirm) { delAcc.dataset.confirm = "1"; delAcc.textContent = t.delAccConfirm; return; }
+      const m = $("#del-account-msg"); delAcc.disabled = true; m.textContent = t.wipeWorking;
+      try { await post("/account/delete", { confirm: "DELETE", account: true }); JV.sessionExpired(); JV.store.wipeLocal({ all: true }); location.reload(); }
+      catch { delAcc.disabled = false; m.textContent = t.wipeFailed; }
     });
     $("#bk-import").addEventListener("change", async ev => {
       const file = ev.target.files[0]; if (!file) return; const m = $("#bk-msg");

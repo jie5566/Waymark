@@ -38,9 +38,12 @@ worker/companies.js     关注的公司：识别招聘系统（Teamtailor / Gree
 
 Worker 在每次推送到 `main` 后由 Cloudflare 自动部署，详见 `worker/README.md`。在 Cloudflare 后台设置：
 
-- `GEMINI_API_KEY`（秘密变量）：Gemini 密钥，只存在服务器上，绝对不要放进前端代码。
-- `APP_TOKEN`（秘密变量，**必须设置**）：访问口令。没有设置时 Worker 拒绝所有请求，这样 AI 额度不会被别人用掉。
-- 可选：`GEMINI_MODEL`、`ALLOWED_ORIGIN`（默认 `https://jie5566.github.io`）、`DAILY_AI_LIMIT`（每天最多几次 AI 对话，默认 150）。
+- `GEMINI_API_KEY`（秘密变量）：Gemini 密钥，只存在服务器上，绝对不要放进前端代码。开放给别人用之前要换成付费层的 key。
+- `RESEND_API_KEY`（秘密变量）、`MAIL_FROM`：用 Resend 发登录验证码。`MAIL_FROM` 的域名要先在 Resend 验证。
+- `OWNER_EMAIL`：作者的邮箱。用这个邮箱登录的账号拥有以前同步的全部记录，也是现在唯一能用职位推荐的账号。
+- 可选：`APP_TOKEN`（旧访问口令，所有设备登录后可以删掉）、`AUTH_PEPPER`、`GEMINI_MODEL`、`ALLOWED_ORIGIN`（默认 `https://jie5566.github.io`）、`DAILY_AI_LIMIT`（作者每天的 AI 次数，默认 150）、`FREE_DAILY_AI_LIMIT`（其他用户每天的 AI 次数，默认 10）。
+
+**账号：** 用邮箱验证码登录。不登录也能用：记录只存在这台设备上，同伴用简单模式（关键词规则 + 固定追问）。登录后 AI 同伴和云端同步才会打开。AI 连不上或者当天次数用完时，也会自动换成简单模式，记录照常保存。
 
 设置 → AI 用量 里可以看到今天和本月的调用次数和 token 数。
 

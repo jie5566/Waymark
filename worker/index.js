@@ -1,9 +1,11 @@
-// Waymark · AI follow-up (Cloudflare Worker)
+// Wayrise · AI follow-up, accounts and sync (Cloudflare Worker, named waymark-ai)
 // Holds the Gemini key as the secret GEMINI_API_KEY and returns structured draft entries.
 // Set in the Cloudflare dashboard: GEMINI_API_KEY (secret), optional GEMINI_MODEL, ALLOWED_ORIGIN.
-// Job discovery (daily cron + POST /jobs) lives in jobs.js.
+// Accounts (sign-in by emailed code) live in auth.js; job discovery (daily cron + POST /jobs) in jobs.js.
 import { handleJobs, runDiscovery } from "./jobs.js";
 import { OWNER, logUsage, overLimit, usageSummary, deleteUsage } from "./usage.js";
+import { handleAuth, userFromRequest, deleteAccount } from "./auth.js";
+import { ensureItems } from "./items.js";
 
 let cors = {};
 
@@ -113,7 +115,7 @@ export default {
   const GEMINI_MODEL = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   cors = {
     "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "https://jie5566.github.io",
-    "Access-Control-Allow-Headers": "content-type, x-waymark-token, x-waymark-client, x-waymark-api",
+    "Access-Control-Allow-Headers": "content-type, authorization, x-waymark-token, x-waymark-client, x-waymark-api",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Expose-Headers": "x-waymark-api, x-waymark-min-client",
     "x-waymark-api": String(API_VERSION),
@@ -127,19 +129,28 @@ export default {
       status: 426, headers: { ...cors, "x-waymark-min-client": minClient, "Content-Type": "application/json" } });
   }
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: cors });
-  // Private use: only requests carrying the access code (secret APP_TOKEN) are served.
-  // Without APP_TOKEN nothing is served, so a missing secret can never leave the AI open to anyone.
-  if (!env.APP_TOKEN) return json({ error: "APP_TOKEN is not set" }, 403);
-  if (!sameSecret(req.headers.get("x-waymark-token") || "", env.APP_TOKEN)) return json({ error: "unauthorized" }, 401);
-  const userId = OWNER; // becomes the signed-in user once accounts exist
   const path = new URL(req.url).pathname;
-  if (path === "/sync") return handleSync(req, env);
-  if (path === "/jobs") return handleJobs(req, env, json);
+  // Signing in is the only thing open without an account.
+  if (path.startsWith("/auth/")) return handleAuth(path, req, env, json);
+  // Everything else needs a signed-in user. The old access code (APP_TOKEN, if still set) counts as the owner,
+  // so the owner's devices keep working until they sign in.
+  let user = await userFromRequest(req, env);
+  if (!user && env.APP_TOKEN && sameSecret(req.headers.get("x-waymark-token") || "", env.APP_TOKEN)) {
+    user = { id: OWNER, email: env.OWNER_EMAIL || "", plan: "owner" };
+  }
+  if (!user) return json({ error: "unauthorized" }, 401);
+  const userId = user.id;
+  if (path === "/sync") return handleSync(req, env, userId);
+  if (path === "/jobs") {
+    // Job discovery is still set up for one person; it opens to everyone as a module later.
+    if (userId !== OWNER) return json({ error: "owner_only" }, 403);
+    return handleJobs(req, env, json);
+  }
   if (path === "/usage") {
     if (!env.DB) return json({ error: "no database bound" }, 503);
     return json(await usageSummary(env, userId));
   }
-  if (path === "/account/delete") return handleDeleteAll(req, env, userId);
+  if (path === "/account/delete") return handleDeleteAll(req, env, user);
   if (!GEMINI_KEY) return json({ error: "GEMINI_API_KEY is not set" }, 500);
   if (await overLimit(env, userId)) return json({ error: "daily_limit" }, 429);
 
@@ -230,39 +241,43 @@ function sameSecret(a, b) {
   return diff === 0;
 }
 
-// ---------- delete all data ----------
-// Removes every record, the job list, settings and the usage log from the cloud. Deleted records leave
-// a tombstone (id only, no content) so your other devices also remove their copies on their next sync.
-async function handleDeleteAll(req, env, userId) {
+// ---------- delete all data / delete the account ----------
+// Removes this user's records and usage log from the cloud (and, for the owner, the job list and settings).
+// Deleted records leave a tombstone (id only, no content) so the user's other devices also remove their copies.
+// With {account: true} the account itself goes too: every record row, every session, the user row.
+async function handleDeleteAll(req, env, user) {
   if (!env.DB) return json({ error: "no database bound" }, 503);
   let body; try { body = await req.json(); } catch { body = {}; }
   if (body.confirm !== "DELETE") return json({ error: "confirm with {confirm: \"DELETE\"}" }, 400);
   const db = env.DB, ts = Date.now();
+  await ensureItems(db);
   const has = async t => !!(await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?1").bind(t).first());
-  const steps = [];
-  if (await has("items")) steps.push(db.prepare("UPDATE items SET deleted = 1, data = NULL, updated_at = ?1, server_ts = ?2").bind(ts, ts));
-  if (await has("jobs")) steps.push(db.prepare("DELETE FROM jobs"));
-  if (await has("job_settings")) steps.push(db.prepare("DELETE FROM job_settings"));
-  if (steps.length) await db.batch(steps);
-  await deleteUsage(env, userId);
+  const steps = [body.account
+    ? db.prepare("DELETE FROM items WHERE user_id = ?1").bind(user.id)
+    : db.prepare("UPDATE items SET deleted = 1, data = NULL, updated_at = ?1, server_ts = ?2 WHERE user_id = ?3").bind(ts, ts, user.id)];
+  if (user.id === OWNER) {
+    if (await has("jobs")) steps.push(db.prepare("DELETE FROM jobs"));
+    if (await has("job_settings")) steps.push(db.prepare("DELETE FROM job_settings"));
+  }
+  await db.batch(steps);
+  await deleteUsage(env, user.id);
+  if (body.account) await deleteAccount(env, user);
   return json({ ok: true });
 }
 
 // ---------- cloud sync (D1) ----------
-// One table of items (entries and regions). For each id the copy with the newer updatedAt wins.
-// server_ts orders changes, so each device asks only for what changed since its last sync.
-async function handleSync(req, env) {
-  if (!env.APP_TOKEN) return json({ error: "sync needs APP_TOKEN" }, 403);
+// One table of items (entries and regions), keyed by (user_id, id): each user only ever reads and writes
+// their own rows, and one user can never overwrite another's record by sending the same id.
+// For each record the copy with the newer updatedAt wins; server_ts orders changes, so each device asks
+// only for what changed since its last sync.
+async function handleSync(req, env, userId) {
   if (!env.DB) return json({ error: "no database bound" }, 503);
   let body;
   try { body = await req.json(); } catch { return json({ error: "Bad JSON" }, 400); }
   const since = Number(body.since) || 0;
   const items = Array.isArray(body.items) ? body.items.slice(0, 500) : [];
   const db = env.DB;
-  await db.batch([
-    db.prepare("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, kind TEXT NOT NULL, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, data TEXT, server_ts INTEGER NOT NULL)"),
-    db.prepare("CREATE INDEX IF NOT EXISTS items_ts ON items (server_ts)"),
-  ]);
+  await ensureItems(db);
   const ts = Date.now();
   const writes = [];
   for (const it of items) {
@@ -270,13 +285,13 @@ async function handleSync(req, env) {
     const data = it.deleted ? null : JSON.stringify(it.data ?? null);
     if (data && data.length > 100000) continue;
     writes.push(db.prepare(
-      "INSERT INTO items (id, kind, updated_at, deleted, data, server_ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6) " +
-      "ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, updated_at = excluded.updated_at, deleted = excluded.deleted, data = excluded.data, server_ts = excluded.server_ts " +
+      "INSERT INTO items (user_id, id, kind, updated_at, deleted, data, server_ts) VALUES (?7, ?1, ?2, ?3, ?4, ?5, ?6) " +
+      "ON CONFLICT(user_id, id) DO UPDATE SET kind = excluded.kind, updated_at = excluded.updated_at, deleted = excluded.deleted, data = excluded.data, server_ts = excluded.server_ts " +
       "WHERE excluded.updated_at > items.updated_at"
-    ).bind(it.id.slice(0, 64), it.kind, Number(it.updatedAt) || ts, it.deleted ? 1 : 0, data, ts));
+    ).bind(it.id.slice(0, 64), it.kind, Number(it.updatedAt) || ts, it.deleted ? 1 : 0, data, ts, userId));
   }
   if (writes.length) await db.batch(writes);
-  const { results } = await db.prepare("SELECT id, kind, updated_at, deleted, data, server_ts FROM items WHERE server_ts > ?1 ORDER BY server_ts LIMIT 2000").bind(since).all();
+  const { results } = await db.prepare("SELECT id, kind, updated_at, deleted, data, server_ts FROM items WHERE user_id = ?1 AND server_ts > ?2 ORDER BY server_ts LIMIT 2000").bind(userId, since).all();
   const maxTs = results.reduce((m, r) => Math.max(m, r.server_ts), since);
   // Step the cursor back a few seconds so a write landing in the same instant is never missed (repeats are harmless).
   const cursor = Math.max(since, Math.min(maxTs, Date.now() - 5000));

@@ -1,9 +1,12 @@
-// Talks to the Waymark Worker (Cloudflare) that holds the Gemini key.
-// With no AI_URL configured, it runs a small built-in demo so the app still works.
+// Talks to the Worker (Cloudflare) that holds the Gemini key.
+// The app never depends on the AI: when this device is not signed in, or the AI is unreachable, slow, or
+// today's allowance is used up, the companion falls back to simple built-in replies (keyword rules and
+// fixed follow-up questions) and the record is still logged. The answer then carries `degraded`.
 window.JV = window.JV || {};
 (function () {
   const cfg = window.JV_CONFIG || {};
-  JV.aiEnabled = !!cfg.AI_URL;
+  // True when this device can use the AI (signed in, or the owner's old access code).
+  Object.defineProperty(JV, "aiEnabled", { get: () => !!(JV.hasCloud && JV.hasCloud()), configurable: true });
   // The access code lives only in this browser, never in the code on GitHub.
   JV.getToken = () => { try { return localStorage.getItem("waymark.token") || ""; } catch { return ""; } };
   JV.setToken = v => { try { localStorage.setItem("waymark.token", v); } catch { /* storage off */ } };
@@ -18,24 +21,40 @@ window.JV = window.JV || {};
       today: new Date().toISOString().slice(0, 10),
     };
     if (!JV.aiEnabled) return demo(message);
-    const res = await fetch(cfg.AI_URL, {
-      method: "POST",
-      headers: Object.assign({ "Content-Type": "application/json" }, JV.clientHeaders(),
-        JV.getToken() ? { "x-waymark-token": JV.getToken() } : {}),
-      body: JSON.stringify(payload),
-    });
-    JV.checkUpgradeResponse(res);
-    if (!res.ok) { const e = new Error("AI " + res.status); e.status = res.status; throw e; }
-    const data = await res.json();
+    let res;
+    try {
+      res = await fetch(cfg.AI_URL, {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, JV.clientHeaders(), JV.authHeaders()),
+        body: JSON.stringify(payload),
+      });
+    } catch { return fallback(message, "error"); } // offline or the Worker unreachable
+    if (JV.checkUpgradeResponse(res)) { const e = new Error("update required"); e.status = 426; throw e; }
+    if (res.status === 401) {
+      // The old access code is wrong: let the app ask for it again. A signed-in session ran out: carry on without AI.
+      if (!JV.signedIn()) { const e = new Error("AI 401"); e.status = 401; throw e; }
+      JV.sessionExpired(); JV.refresh && JV.refresh();
+      return fallback(message, "signin");
+    }
+    if (res.status === 429) return fallback(message, "limit");
+    if (!res.ok) return fallback(message, "error");
+    const data = await res.json().catch(() => null);
+    if (!data) return fallback(message, "error");
     return { reply: data.reply || "", quickReplies: data.quickReplies || [], entries: data.entries || [], model: data.model || "" };
   };
+  // Re-analysis has nothing to fall back to: it reports the error instead.
+  async function fallback(message, why) {
+    if (fallbackOff) { const e = new Error("AI " + why); e.status = why === "limit" ? 429 : 503; throw e; }
+    return Object.assign(await demo(message), { degraded: why });
+  }
+  let fallbackOff = false;
   // Re-run the skill analysis on a job post that is already saved.
-  JV.analyze = text => JV.ask(text, { mode: "analyze" });
+  JV.analyze = async text => { if (!JV.aiEnabled) throw Object.assign(new Error("no AI"), { status: 0 }); fallbackOff = true; try { return await JV.ask(text, { mode: "analyze" }); } finally { fallbackOff = false; } };
 
-  // ---- demo mode: keyword rules, no AI ----
+  // ---- simple mode: keyword rules, no AI ----
   const RULES = [
     { type: "connect", re: /(聊|认识|coffee|fika|meetup|event|活动|私信|联系|met|talked|chat|träff|pratade)/i },
-    { type: "make", re: /(作品集|portfolio|app|做了|built|made|case study|byggde|skapade)/i },
+    { type: "make", re: /(作品集|portfolio|\bapps?\b|做了|built|made|case study|byggde|skapade)/i },
     { type: "learn", re: /(学|复盘|面试|learn|course|interview|lärde|intervju)/i },
     { type: "rest", re: /(休息|rest|break|vila|ledig)/i },
   ];
