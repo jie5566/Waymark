@@ -184,6 +184,10 @@ window.JV = window.JV || {};
       if (n) { migrate(); save(); }
       return n;
     },
+    // Delete everything this app keeps in this browser (the access code stays, so the app still works).
+    wipeLocal() {
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith("waymark.") && k !== "waymark.token") localStorage.removeItem(k); } catch { /* storage off */ }
+    },
     importJSON(obj) {
       if (!obj || obj.app !== "waymark" || !Array.isArray(obj.entries)) throw new Error("not a Waymark backup");
       if ((obj.schema || 0) > SCHEMA) { JV.requireUpdate && JV.requireUpdate("backup schema " + obj.schema); throw new Error("backup from a newer version"); }
