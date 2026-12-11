@@ -9,8 +9,12 @@
 // The answer is the same whether or not the address was already on the list, so the form can't be
 // used to find out who signed up. To be removed, people reply to the welcome email (it goes to OWNER_EMAIL).
 //
-// When RESEND_API_KEY is set, a new sign-up gets one short "you're on the list" email.
-// Sender: WAITLIST_FROM, else MAIL_FROM (the domain must be verified in Resend).
+// When RESEND_API_KEY is set, a new sign-up gets one short "you're on the list" email
+// (sender: WAITLIST_FROM, else MAIL_FROM; the domain must be verified in Resend), and is added to
+// Resend's Contacts, which is where the owner reads, exports and later emails the list
+// (Resend handles unsubscribes for broadcasts). Optional RESEND_SEGMENT_ID puts them in that segment.
+// The API key needs full access to create contacts; a sending-only key just skips this step.
+// D1 keeps its own copy either way.
 
 const HITS_PER_IP_HOUR = 10;
 
@@ -55,6 +59,25 @@ async function sendWelcome(env, email, lang) {
   }
 }
 
+// Add the person to Resend Contacts, with language and source when Resend accepts them.
+async function addContact(env, email, lang, source) {
+  if (!env.RESEND_API_KEY) return;
+  const send = body => fetch("https://api.resend.com/contacts", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const base = { email, unsubscribed: false, ...(env.RESEND_SEGMENT_ID ? { segments: [{ id: env.RESEND_SEGMENT_ID }] } : {}) };
+  try {
+    let res = await send({ ...base, properties: { language: lang, source } });
+    // custom properties may not exist in the Resend account yet: save the contact without them
+    if (!res.ok && res.status !== 401 && res.status !== 403) res = await send(base);
+    if (!res.ok) console.log("waitlist contact error", res.status, (await res.text()).slice(0, 300));
+  } catch (e) {
+    console.log("waitlist contact failed", String(e).slice(0, 200));
+  }
+}
+
 export async function handleWaitlist(path, req, env, ctx, json) {
   if (!env.DB) return json({ error: "no database bound" }, 503);
   const db = env.DB;
@@ -78,7 +101,7 @@ export async function handleWaitlist(path, req, env, ctx, json) {
     const source = String(body.source || "site").replace(/[^\w.-]/g, "").slice(0, 40) || "site";
     const res = await db.prepare("INSERT OR IGNORE INTO waitlist (email, lang, source, created_at) VALUES (?1, ?2, ?3, ?4)")
       .bind(email, lang, source, now).run();
-    if (res.meta?.changes) ctx.waitUntil(sendWelcome(env, email, lang));
+    if (res.meta?.changes) ctx.waitUntil(Promise.all([sendWelcome(env, email, lang), addContact(env, email, lang, source)]));
     return json({ ok: true });
   }
 

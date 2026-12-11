@@ -57,7 +57,7 @@ Settings → AI usage shows today's and this month's calls and tokens.
 
 `site/index.html` is the public page: the slogan "The way rises as you walk.", a short animated map where the fog clears as steps appear, and a waitlist form (English and Swedish, chosen from the browser). It is served with the rest of the folder, at `/site/`.
 
-The form posts to the Worker's `POST /waitlist`, which stores the email address, page language, source and time in D1 (table `waitlist`, EU) and, when Resend is set up, sends one short "you're on the list" email. Add `?ref=linkedin` (or any word) to the link you share to see where sign-ups came from. The owner can read the list with `POST /waitlist/list` while signed in. If the site later moves to its own domain, add that origin to `ALLOWED_ORIGIN` (comma-separated).
+The form posts to the Worker's `POST /waitlist`, which stores the email address, page language, source and time in D1 (table `waitlist`, EU) and, when Resend is set up, sends one short "you're on the list" email and adds the address to Resend Contacts. Read and export the list in Resend (Audience → Contacts); the launch announcement can go out from there as a Broadcast, with unsubscribe handled by Resend. Add `?ref=linkedin` (or any word) to the link you share to see where sign-ups came from. The owner can read the list with `POST /waitlist/list` while signed in. If the site later moves to its own domain, add that origin to `ALLOWED_ORIGIN` (comma-separated).
 
 ## Run locally / publish
 
