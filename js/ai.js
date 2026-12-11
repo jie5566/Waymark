@@ -16,7 +16,10 @@ window.JV = window.JV || {};
     const payload = {
       message, lang: s.lang, quiet: opts.mode === "analyze" ? true : s.quiet, mode: opts.mode || "chat",
       history: opts.mode === "analyze" ? [] : s.chat.slice(-10).map(m => ({ role: m.role, text: m.text })),
-      regions: s.regions.map(r => r.name),
+      // Only directions open for new records; the AI may pick one of these or leave it for the camp.
+      regions: JV.store.activeRegions().map(r => r.name),
+      // Themes already in use, newest first, so the same theme keeps the same label.
+      topics: [...new Set([...s.entries].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).map(e => e.topic).filter(Boolean))].slice(0, 30),
       stats: JV.store.stats(7),
       today: new Date().toISOString().slice(0, 10),
     };
@@ -73,7 +76,7 @@ window.JV = window.JV || {};
     let type = url ? "apply" : (RULES.find(r => r.re.test(message))?.type || "apply");
     let title = message.replace(/https?:\/\/\S+/g, "").trim().slice(0, 60);
     if (url) { try { title = new URL(url).hostname.replace(/^www\./, ""); } catch { /* keep text */ } }
-    const region = s.regions[0]?.name || ({ zh: "第一个方向", en: "First direction", sv: "Första riktningen" })[s.lang];
+    const region = ""; // simple mode never guesses a direction: the record goes to the camp
     return new Promise(res => setTimeout(() => res({
       reply: q[type], quickReplies: type === "apply" && !s.quiet ? q.qr : [],
       entries: [{ type, title: title || q[type], region }],

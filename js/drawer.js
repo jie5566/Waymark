@@ -38,8 +38,7 @@ window.JV = window.JV || {};
           <label>${esc(t.fCompany)}<input name="company" value="${esc(e.company)}"></label>
           <label>${esc(t.fRole)}<input name="role" value="${esc(e.role)}"></label>
         </div>
-        <label>${esc(t.fArea)}<input name="region" list="regions" value="${esc(JV.store.regionName(e.regionId))}">
-          <datalist id="regions">${st.regions.map(r => `<option value="${esc(r.name)}">`).join("")}</datalist></label>
+        <label>${esc(t.fArea)}${JV.dirSelect(e.regionId || "", 'name="regionId"', { allowNew: false })}</label>
         ${isApply ? `
         <div class="grid2">
           <label>${esc(t.fStatus)}<select name="status">${JV.STATUSES.map(s => opt(s, t.statusL[s], e.status)).join("")}</select></label>
@@ -71,7 +70,7 @@ window.JV = window.JV || {};
       const v = Object.fromEntries(new FormData(form));
       const patch = { type: v.type, title: v.title.trim(), company: v.company.trim(), role: v.role.trim(), insight: v.insight.trim() };
       if (v.date) patch.date = new Date(v.date + "T12:00:00").toISOString();
-      if (v.region?.trim()) patch.region = v.region.trim();
+      patch.regionId = v.regionId || null;
       if (isApply) {
         patch.status = v.status; patch.roleType = v.roleType; patch.seniority = v.seniority;
         patch.focus = Object.fromEntries(JV.DIMS.map(d => [d, Number(v["f_" + d]) || 0]));
