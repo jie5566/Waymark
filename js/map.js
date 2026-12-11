@@ -29,10 +29,13 @@ window.JV = window.JV || {};
   const hash = str => { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
   const time = e => Date.parse(e.date) || 0;
 
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
   // ---------------- model ----------------
   function build(state, narrowTall) {
     const { regions, entries } = state;
-    const t0 = Math.min(Date.parse(state.startedAt) || Infinity, ...entries.map(time));
+    // weeks count from the day the user started, like the week number in the header
+    const t0 = Date.parse(state.startedAt) || Math.min(Date.now(), ...entries.map(time));
     const weekOf = e => Math.max(0, Math.floor((time(e) - t0) / WEEK));
     const ids = new Set(regions.map(r => r.id));
     const pos = {}, weeks = [], bumps = [], reveal = [];
@@ -124,7 +127,7 @@ window.JV = window.JV || {};
     for (const p of reveal) splat(p.x, p.y, p.s, p.w, Rv);
     // heights are measured against a fixed floor, so a young map stays low hills and grows taller over time
     let maxH = 3; for (const v of H) if (v > maxH) maxH = v;
-    return { dirs, weeks, camp, campR, pos, all, F, fit, B, TW, TH, H, Rv, maxH, turned, img: paint(TW, TH, H, Rv, maxH), hints: contours(TW, TH, H, Rv, maxH, B) };
+    return { t0, weekOf, nowW: Math.max(0, Math.floor((Date.now() - t0) / WEEK)), dirs, weeks, camp, campR, pos, all, F, fit, B, TW, TH, H, Rv, maxH, turned, img: paint(TW, TH, H, Rv, maxH), hints: contours(TW, TH, H, Rv, maxH, B) };
   }
 
   // hillshade lit from the top left; fog is the paper colour where nothing has been walked
@@ -170,6 +173,7 @@ window.JV = window.JV || {};
 
   // ---------------- view state ----------------
   let cv = null, ctx = null, M = null, key = "", W = 0, Hh = 0, dpr = 1, narrow = false;
+  let CH = 0, selW = null; // chosen level (0 overview, 1 weeks, 2 moves) and the week picked on the timeline
   let k = 1, tx = 0, ty = 0, kFit = 1, touched = false, raf = 0, anim = 0, opening = null, lastPos = {}, hover = null;
   const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const zoomLevel = () => k / kFit; // 1 = the whole map
@@ -184,8 +188,9 @@ window.JV = window.JV || {};
     const G = M.fit, bw = Math.max(G.x1 - G.x0, 260), bh = Math.max(G.y1 - G.y0, 220);
     // leave room for the zoom buttons (right) and the level switch (bottom)
     const aw = W - 64, ah = Hh - 64;
-    kFit = Math.min((aw - (narrow ? 40 : 220)) / bw, (ah - (narrow ? 130 : 90)) / bh);
-    return { k: kFit, tx: aw / 2 - kFit * (G.x0 + G.x1) / 2, ty: ah / 2 - kFit * (G.y0 + G.y1) / 2 + 20 };
+    const tl = CH === 1 ? 110 : 0; // the week timeline
+    kFit = Math.min((aw - (narrow ? 40 : 220)) / bw, (ah - tl - (narrow ? 130 : 90)) / bh);
+    return { k: kFit, tx: aw / 2 - kFit * (G.x0 + G.x1) / 2, ty: (ah - tl) / 2 - kFit * (G.y0 + G.y1) / 2 + 20 };
   }
   function animateTo(nk, ntx, nty, ms = 420) {
     cancelAnimationFrame(anim); const k0 = k, x0 = tx, y0 = ty, t = performance.now();
@@ -234,7 +239,9 @@ window.JV = window.JV || {};
     ctx.fillStyle = `rgb(${P.fog.join(",")})`; ctx.fillRect(0, 0, W, Hh);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     ctx.drawImage(M.img, M.B.x0 * k + tx, M.B.y0 * k + ty, M.TW * GR * k, M.TH * GR * k);
-    const z = zoomLevel(), oA = 1 - fade(z, 1.7, 2.3), wA = fade(z, 1.5, 2) * (1 - fade(z, 3.4, 4.2)), mA = fade(z, 3.2, 4);
+    const z = zoomLevel(), oA = 1 - fade(z, 1.7, 2.3), mA = fade(z, 3.2, 4);
+    // Weeks chosen: one dot per week over the whole map; otherwise weeks show only between overview and moves
+    const wA = CH === 1 ? 1 - mA : fade(z, 1.5, 2) * (1 - fade(z, 3.4, 4.2)), wkOn = wA > .5, hiW = wkOn ? selW : null;
 
     ctx.strokeStyle = P.contour; ctx.lineWidth = 1; ctx.beginPath();
     for (const seg of M.hints) for (let i = 0; i < seg.length; i += 2) { ctx.moveTo(seg[i][0] * k + tx, seg[i][1] * k + ty); ctx.lineTo(seg[i + 1][0] * k + tx, seg[i + 1][1] * k + ty); }
@@ -261,22 +268,34 @@ window.JV = window.JV || {};
 
     // weeks
     const wl = [];
+    // the chosen week, threaded in time order across every mountain it touched (from the camp if it rested there)
+    const hiCl = hiW == null ? [] : M.weeks.filter(w => w.w === hiW).sort((a, b) => time(a.items[0]) - time(b.items[0]));
+    const hiCamp = hiW != null && M.camp.some(e => M.weekOf(e) === hiW);
+    if (hiCl.length + (hiCamp ? 1 : 0) > 1) {
+      const ps = [...(hiCamp ? [START] : []), ...hiCl].map(toS);
+      ctx.strokeStyle = P.ink; ctx.globalAlpha = .35 * wA; ctx.setLineDash([2, 6]); ctx.lineWidth = 1.4; ctx.lineCap = "round"; ctx.beginPath();
+      ps.forEach((p, i) => { if (!i) return ctx.moveTo(p.x, p.y); const q = ps[i - 1], dx = p.x - q.x, dy = p.y - q.y; ctx.quadraticCurveTo((p.x + q.x) / 2 - dy * .18, (p.y + q.y) / 2 + dx * .18, p.x, p.y); });
+      ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
     if (wA > 0) for (const w of M.weeks) {
-      const p = toS(w), dim = w.dir.status === "active" ? 1 : .6, r = 2.5 + 2.4 * Math.sqrt(w.n);
-      ctx.globalAlpha = wA * .7 * dim; ctx.fillStyle = P.ink; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      const p = toS(w), dim = w.dir.status === "active" ? 1 : .6, r = 2.5 + 2.4 * Math.sqrt(w.n), on = hiW == null || w.w === hiW;
+      ctx.globalAlpha = wA * (on ? .8 : .18) * dim; ctx.fillStyle = P.ink; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+      if (hiW != null && on) { ctx.globalAlpha = wA * .5; ctx.strokeStyle = P.ink; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(p.x, p.y, r + 5, 0, 7); ctx.stroke(); }
+      ctx.globalAlpha = 1;
       const ly = p.y + 14 + r, bx = { x0: p.x - 26, x1: p.x + 26, y0: ly - 8, y1: ly + 8 };
-      if (z > 1.9 && !wl.some(q => bx.x0 < q.x1 && bx.x1 > q.x0 && bx.y0 < q.y1 && bx.y1 > q.y0)) { wl.push(bx); label(t.dateFmt(new Date(w.t)), p.x, ly, 11.5, 600, P.muted, "center", wA * dim); }
+      if ((hiW != null ? on : z > 1.9) && !wl.some(q => bx.x0 < q.x1 && bx.x1 > q.x0 && bx.y0 < q.y1 && bx.y1 > q.y0)) { wl.push(bx); label(t.dateFmt(new Date(w.t)), p.x, ly, 11.5, 600, hiW != null ? P.ink : P.muted, "center", wA * dim); }
     }
     // records: always individual in the camp, in the directions only when close
     const dirOf = new Map(M.dirs.map(D => [D.r.id, D]));
     for (const e of entries) {
       if (!M.pos[e.id]) continue;
       const D = dirOf.get(e.regionId), inCamp = !D;
-      const a = inCamp ? (mA > .5 ? mA : .55 * Math.min(1, .4 + z / 3)) : mA * (D.status === "active" ? 1 : D.status === "paused" ? .6 : .45);
+      const hiThis = inCamp && hiW != null && M.weekOf(e) === hiW;
+      const a = inCamp ? (mA > .5 ? mA : (hiThis ? 1 : hiW != null ? .3 : .55) * Math.min(1, .4 + z / 3)) : mA * (D.status === "active" ? 1 : D.status === "paused" ? .6 : .45);
       if (a <= 0) continue;
       const p = toS(posOf(e.id));
       if (p.x < -20 || p.y < -20 || p.x > W + 20 || p.y > Hh + 20) continue;
-      mark(e.type, p.x, p.y, a, inCamp && mA <= .5 ? P.muted : P.ink);
+      mark(e.type, p.x, p.y, a, inCamp && mA <= .5 && !hiThis ? P.muted : P.ink);
       if (hover === e.id) { ctx.strokeStyle = P.ink; ctx.globalAlpha = .35; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     }
     // today: always visible, breathing slowly
@@ -313,13 +332,15 @@ window.JV = window.JV || {};
       const y0 = y; for (let i = 1; i < 13 && hit(box()); i++) y = y0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 22;
       if (oA > .5) y = Math.min(Math.max(y, 30), Hh - 30);
       placed.push(box());
-      const ap = opening && D.r.id === opening.regionId ? openU : 1;
+      const ap = (opening && D.r.id === opening.regionId ? openU : 1) * (hiW == null || D.cl.some(c => c.w === hiW) ? 1 : .35);
       label(nm, x, y - 8, fs, 600, D.status === "active" ? P.ink : P.muted, "center", dim * ap);
       if (!narrow || D.status === "active") label(sub, x, y + 12, narrow ? 11.5 : 12.5, 400, P.muted, "center", dim * ap * (.4 + .6 * oA));
     }
     if (!entries.length) label(t.fog, W / 2, Math.max(40, c.y - 120), 14, 600, "#8A949D");
 
     const lvl = mA > .5 ? 2 : wA > .5 ? 1 : 0;
+    const wk = cv.parentElement.querySelector(".map-weeks");
+    if (wk.hidden === wkOn) { wk.hidden = !wkOn; if (wkOn) syncTimeline(); }
     cv.parentElement.querySelectorAll(".map-levels button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.l === lvl)));
     if (opening && performance.now() - opening.t0 > 1700) opening = null;
     if (opening) redraw();
@@ -333,6 +354,7 @@ window.JV = window.JV || {};
       `<div class="map-hint" hidden></div>
        <div class="map-tools"><button type="button" data-z="in">+</button><button type="button" data-z="out">−</button>
        <button type="button" data-z="fit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+       <div class="map-weeks" hidden><div class="map-weeks-sum" aria-live="polite"></div><div class="map-weeks-row" role="listbox"></div></div>
        <div class="map-levels" role="group"><button type="button" data-l="0"></button><button type="button" data-l="1"></button><button type="button" data-l="2"></button></div>`);
     const hint = wrap.querySelector(".map-hint");
     let seen = false; try { seen = localStorage.getItem("waymark.mapHint") === "1"; } catch (e) { /* storage may be off */ }
@@ -345,15 +367,15 @@ window.JV = window.JV || {};
 
     wrap.querySelector(".map-tools").addEventListener("click", ev => {
       const b = ev.target.closest("button"); if (!b) return; touch(); hideTip();
-      if (b.dataset.z === "fit") { const f = fitView(); animateTo(f.k, f.tx, f.ty); return; }
+      if (b.dataset.z === "fit") { if (CH === 2) CH = 0; const f = fitView(); animateTo(f.k, f.tx, f.ty); return; }
       const c = center(); focusOn(c.x, c.y, zoomLevel() * (b.dataset.z === "in" ? 1.8 : 1 / 1.8));
     });
     wrap.querySelector(".map-levels").addEventListener("click", ev => {
       const b = ev.target.closest("button"); if (!b) return; touch(); hideTip();
-      const l = +b.dataset.l;
-      if (l === 0) { const f = fitView(); animateTo(f.k, f.tx, f.ty); return; }
-      const today = JV.store.state.entries.find(e => M.pos[e.id] && isToday(e)), c = zoomLevel() < 1.5 && today ? M.pos[today.id] : center();
-      focusOn(c.x, c.y, l === 1 ? 2.6 : 5);
+      const l = +b.dataset.l; CH = l;
+      if (l === 2) { const today = JV.store.state.entries.find(e => M.pos[e.id] && isToday(e)), c = zoomLevel() < 1.5 && today ? M.pos[today.id] : center(); focusOn(c.x, c.y, 5); return; }
+      if (l === 1 && selW == null) selW = M.nowW;
+      const f = fitView(); animateTo(f.k, f.tx, f.ty);
     });
 
     const pts = new Map(); let moved = 0, lastTap = 0;
@@ -391,9 +413,35 @@ window.JV = window.JV || {};
       else return;
       e.preventDefault(); touch();
     });
+    const row = wrap.querySelector(".map-weeks-row");
+    row.addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) pickWeek(+b.dataset.w); });
+    row.addEventListener("keydown", ev => {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      ev.preventDefault(); ev.stopPropagation(); pickWeek(selW + (ev.key === "ArrowRight" ? 1 : -1)); row.querySelector(`[data-w="${selW}"]`)?.focus();
+    });
     // today's halo breathes slowly while the map is on screen
     if (!reduced()) setInterval(() => { if (cv.offsetParent && !document.hidden) { pulse += .12; redraw(); } }, 80);
   }
+
+  // ---------------- week timeline ----------------
+  // One bar per week since the start; picking a week lights it up on every mountain at once.
+  const weekStats = w => { const es = JV.store.state.entries.filter(e => M.weekOf(e) === w); return { n: es.length, d: new Set(es.filter(e => M.dirs.some(D => D.r.id === e.regionId)).map(e => e.regionId)).size, camp: es.filter(e => !M.dirs.some(D => D.r.id === e.regionId)).length }; };
+  function buildTimeline() {
+    const t = JV.t(), wrap = cv.parentElement, row = wrap.querySelector(".map-weeks-row"), n = M.nowW + 1;
+    const stats = Array.from({ length: n }, (_, w) => weekStats(w)), max = Math.max(1, ...stats.map(s => s.n));
+    row.setAttribute("aria-label", t.lvWeeks);
+    row.innerHTML = stats.map((s, w) => `<button type="button" role="option" data-w="${w}" aria-selected="false" class="${w === M.nowW ? "now" : ""}" aria-label="${t.weekN(w + 1)}, ${t.dirMeta(s.n, 1).split(" · ")[0]}"><i style="height:${Math.round(4 + 26 * s.n / max)}px"></i>${t.dateFmt(new Date(M.t0 + w * WEEK))}</button>`).join("");
+    if (selW != null) selW = Math.min(selW, M.nowW);
+  }
+  function syncTimeline() {
+    const t = JV.t(), wrap = cv.parentElement, row = wrap.querySelector(".map-weeks-row");
+    if (selW == null) selW = M.nowW;
+    row.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(+b.dataset.w === selW)));
+    const s = weekStats(selW), a = new Date(M.t0 + selW * WEEK), b = new Date(M.t0 + (selW + 1) * WEEK - DAY);
+    wrap.querySelector(".map-weeks-sum").innerHTML = `<b>${esc(t.weekN(selW + 1))}</b> <span>· ${esc(t.dateFmt(a))}–${esc(t.dateFmt(b))} · ${esc(t.weekSum(s.n, s.d, s.camp))}</span>`;
+    row.querySelector(`[data-w="${selW}"]`)?.scrollIntoView({ block: "nearest", inline: "center", behavior: reduced() ? "auto" : "smooth" });
+  }
+  function pickWeek(w) { selW = Math.max(0, Math.min(M.nowW, w)); syncTimeline(); redraw(); }
 
   // what a tap does depends on how close you are
   let pinned = null;
@@ -406,7 +454,7 @@ window.JV = window.JV || {};
     const z = zoomLevel(), near = (p, r) => { const s = toS(p); return Math.hypot(s.x - sx, s.y - sy) < r; };
     const campHit = z < 3.2 ? nearest(sx, sy, 14) : null;
     if (z >= 3.2 || (campHit && !campHit.regionId)) { const e = nearest(sx, sy, 18); if (e) return showTip(e, true); }
-    else if (z >= 1.5) { const w = M.weeks.find(w => near(w, 22)); if (w) return focusPts(w.items.map(e => M.pos[e.id])); }
+    else if (z >= 1.5 || CH === 1) { const w = M.weeks.find(w => near(w, 22)); if (w) return pickWeek(w.w); }
     for (const D of M.dirs) {
       if (near(D.lab, 60) || (z < 1.5 && D.cl.some(c => near(c, 40)))) return focusPts(D.list.map(e => M.pos[e.id]));
     }
@@ -451,6 +499,7 @@ window.JV = window.JV || {};
     const nk = JSON.stringify([narrowTall, st.startedAt, st.regions.map(x => [x.id, x.slot, x.status, x.name]), st.entries.map(e => [e.id, e.regionId, e.date, e.type])]);
     const rebuilt = nk !== key;
     if (rebuilt) { key = nk; M = build(st, narrowTall); }
+    buildTimeline(); if (!wrap.querySelector(".map-weeks").hidden) syncTimeline();
     const A = JV.mapAnimate; JV.mapAnimate = null;
     if (A && !reduced()) opening = { regionId: A.regionId, from: A.from || {}, t0: performance.now() };
     const f = fitView();
@@ -460,7 +509,6 @@ window.JV = window.JV || {};
   };
 
   // ---- entry card (tooltip) ----
-  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   JV.entryCard = function (e, withEdit) {
     const t = JV.t(), date = t.dateFmt(new Date(e.date));
     const meta = [t.types[e.type], e.roleType && t.roles[e.roleType], e.seniority && t.seniorityL[e.seniority], date].filter(Boolean).join(" · ");
