@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#F2F4F7">
 <title>Wayrise · The way rises as you walk</title>
+<meta name="claude:search" content="Preview of the Wayrise landing page: a job-search companion that maps effort, not just outcomes. A soft shaded terrain with thin contour lines sits under drifting fog that clears where the pointer moves. Visitors can join a waitlist with their email. Landing page, coming-soon page, waitlist signup.">
 <meta name="description" content="Wayrise is a job-search companion that maps your effort, not just your outcomes. Join the waitlist.">
 <meta property="og:title" content="Wayrise · The way rises as you walk">
 <meta property="og:description" content="A job-search companion that maps your effort, not just your outcomes.">
@@ -181,7 +182,7 @@ const T = {
     placeholder: "you@email.com",
     joinBtn: "Join the waitlist",
     sending: "Joining…",
-    note: "One email when we open. Nothing else.",
+    note: "One email when we open.",
     done: "You're on the list. We'll write once, when the way opens.",
     errEmail: "That doesn't look like an email address.",
     errMany: "Too many tries from here. Please try again in an hour.",
@@ -208,7 +209,7 @@ const T = {
     placeholder: "du@mejl.se",
     joinBtn: "Skriv upp mig",
     sending: "Skickar…",
-    note: "Ett mejl när vi öppnar. Inget annat.",
+    note: "Ett mejl när vi öppnar.",
     done: "Du står på listan. Vi hör av oss en gång, när vägen öppnar.",
     errEmail: "Det där ser inte ut som en mejladress.",
     errMany: "För många försök härifrån. Försök igen om en timme.",
@@ -305,52 +306,59 @@ document.getElementById("to-join").addEventListener("click", e => {
     return .5 + .7 * (n00 + (n10 - n00) * u + (n01 - n00) * v + (n00 - n10 - n01 + n11) * u * v); };
   const fbm2 = (x, y) => n2(x, y) * .55 + n2(x * 2.1 + 5, y * 2.1) * .3 + n2(x * 4.3, y * 4.3 + 9) * .15;
 
-  // Soft terrain seen from above, lit from the top left, like the app's map: a few mountains whose
-  // ridges climb toward the upper right (the way rises), with smaller hills and texture around them.
+  // Direction C: soft relief seen from above, lit from the top left, with thin contour lines,
+  // like the app's map. The ridges climb toward the upper right: the way rises.
   function paintLand() {
-    const C = wide ? 3 : 2, lw = Math.ceil(w / C) + 1, lh = Math.ceil(h / C) + 1, Hm = new Float32Array(lw * lh);
+    const C = 1, lw = Math.ceil(w / C) + 1, lh = Math.ceil(h / C) + 1;
+    let Hm = new Float32Array(lw * lh);
     const S = Math.min(w, h), ridges = wide
-      ? [[[.42, .95], [.62, .62], [.80, .38], [.96, .16]], [[.62, 1.02], [.80, .84], [1.02, .62]], [[.50, .36], [.62, .20], [.74, .06]], [[.30, .70], [.40, .55]]]
-      : [[[.0, .95], [.35, .62], [.70, .38], [1.0, .14]], [[.30, 1.05], [.65, .86], [1.05, .66]], [[.0, .40], [.25, .22], [.45, .05]]];
+      ? [[[.48, .98, 1], [.64, .64], [.80, .40], [.97, .14]], [[.64, 1.04, .7], [.80, .86], [1.03, .62]], [[.53, .36, .6], [.63, .21], [.74, .06]]]
+      : [[[.0, .98, 1], [.35, .66], [.70, .40], [1.0, .14]], [[.30, 1.06, .7], [.65, .86], [1.05, .66]], [[.05, .40, .6], [.25, .22], [.45, .05]]];
     const add = (cx, cy, sg, a) => {
-      const r = Math.ceil(2.6 * sg / C), x0 = cx / C, y0 = cy / C, inv = 1 / (2 * (sg / C) ** 2);
-      for (let j = Math.max(0, Math.floor(y0 - r)); j <= Math.min(lh - 1, y0 + r); j++)
-        for (let i = Math.max(0, Math.floor(x0 - r)); i <= Math.min(lw - 1, x0 + r); i++)
-          Hm[j * lw + i] += a * Math.exp(-((i - x0) ** 2 + (j - y0) ** 2) * inv);
+      const r = Math.ceil(2.4 * sg / C), x0 = cx / C, y0 = cy / C, inv = 1 / (2 * (sg / C) ** 2);
+      for (let j = Math.max(0, Math.floor(y0 - r)); j <= Math.min(lh - 1, y0 + r); j++) {
+        const dy = (j - y0) ** 2, row = j * lw;
+        for (let i = Math.max(0, Math.floor(x0 - r)); i <= Math.min(lw - 1, x0 + r); i++) Hm[row + i] += a * Math.exp(-((i - x0) ** 2 + dy) * inv);
+      }
     };
-    ridges.forEach((pts, ri) => {
-      for (let k = 0; k < pts.length - 1; k++) for (let u = 0; u < 1; u += .04) {
-        const x = (pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u) * w, y = (pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u) * h;
-        const along = (k + u) / (pts.length - 1), wob = n1(along * 6 + ri * 9, ri) - .5;
-        add(x + wob * S * .05, y, S * (.11 - ri * .015) * (1 + .3 * wob), (.12 + .2 * along) * (ri ? .75 : 1));
+    ridges.forEach(pts => {
+      const amp = pts[0][2];
+      for (let k = 0; k < pts.length - 1; k++) for (let u = 0; u < 1; u += 1 / 14) {
+        const along = (k + u) / (pts.length - 1);
+        add((pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u) * w, (pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u) * h, S * .11, amp * (.35 + .65 * along));
       }
     });
-    // ridged noise carves the mountains into spurs and valleys, so they read as land, not as a blur
-    const ridged = (x, y) => { let v = 0, a = .5, f = 1;
-      for (let o = 0; o < 5; o++) { const c = Math.cos(o * .9), sn = Math.sin(o * .9), X = (x * c - y * sn) * f + o * 17, Y = (x * sn + y * c) * f - o * 11;
-        v += a * (1 - Math.abs(2 * g2(X, Y) - 1)) ** 2; a *= .5; f *= 2.05; }
-      return v; };
-    for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
-      const x = i * C / S, y = j * C / S, q = j * lw + i, m = Hm[q];
-      Hm[q] = m * (.35 + 1.1 * ridged(x * 4.2, y * 4.2)) + .035 * fbm2(x * 9 + 3, y * 9);
+    // gentle unevenness so the hills are not perfectly regular
+    for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) { const x = i * C / S, y = j * C / S; Hm[j * lw + i] *= .78 + .4 * fbm2(x * 1.6 + 2, y * 1.6); }
+    // smooth (three box blurs ~ a gaussian)
+    const tmp = new Float32Array(Hm.length), R = Math.max(2, Math.round(5 / C));
+    for (let pass = 0; pass < 3; pass++) {
+      for (let j = 0; j < lh; j++) { let acc = 0; const row = j * lw;
+        for (let i = -R; i < lw; i++) { if (i + R < lw) acc += Hm[row + Math.min(lw - 1, i + R)]; if (i - R - 1 >= 0) acc -= Hm[row + i - R - 1]; if (i >= 0) tmp[row + i] = acc / (Math.min(lw - 1, i + R) - Math.max(0, i - R) + 1); } }
+      for (let i = 0; i < lw; i++) { let acc = 0;
+        for (let j = -R; j < lh; j++) { if (j + R < lh) acc += tmp[Math.min(lh - 1, j + R) * lw + i]; if (j - R - 1 >= 0) acc -= tmp[(j - R - 1) * lw + i]; if (j >= 0) Hm[j * lw + i] = acc / (Math.min(lh - 1, j + R) - Math.max(0, j - R) + 1); } }
     }
     let mx = 0; for (const v of Hm) mx = Math.max(mx, v);
-    const img = new ImageData(lw, lh), d = img.data, LOW = [226, 232, 238], HIGH = [252, 253, 254], SHADE = [176, 191, 206];
-    for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
+    const img = new ImageData(lw, lh), d = img.data, LOW = [226, 232, 238], HIGH = [252, 253, 254], SHADE = [180, 194, 208], STEPS = 14;
+    const Z = 1.1 * S / C; // vertical exaggeration
+    for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) {
       const q = j * lw + i, e = Hm[q] / mx;
-      const gx = (Hm[j * lw + Math.min(lw - 1, i + 1)] - Hm[j * lw + Math.max(0, i - 1)]) / mx * 20;
-      const gy = (Hm[Math.min(lh - 1, j + 1) * lw + i] - Hm[Math.max(0, j - 1) * lw + i]) / mx * 20;
-      // light from the top left, a little above: brighter on slopes facing it, shaded on the far side
-      const nl = Math.hypot(gx, gy, 1), lit = ((gx + gy) * .55 + .63) / nl - .63;
-      // edges of the box fade back to the page
-      const ex = Math.min(i / lw, 1 - i / lw) / .12, ey = Math.min(j / lh, 1 - j / lh) / .14, fade = Math.min(1, ex, ey);
+      const ex = (Hm[q + 1] - Hm[q - 1]) / mx, ey = (Hm[q + lw] - Hm[q - lw]) / mx;
+      const gx = ex * Z * .5, gy = ey * Z * .5, nl = Math.hypot(gx, gy, 1);
+      const lit = Math.max(-1, Math.min(1, (((gx + gy) * .56 + .61) / nl - .61) * 1.35)); // light from the top left
+      // contour lines: distance to the nearest level, in pixels
+      const lv = e * STEPS, gl = Math.hypot(ex, ey) * STEPS * .5 + 1e-6, dist = Math.abs(lv - Math.round(lv)) / gl * C;
+      const line = lv > .6 ? Math.max(0, 1 - dist / .85) * .3 : 0;
+      const fx = Math.min(1, (i / lw - (wide ? .36 : 0)) / .14, (1 - i / lw) / .05), fy = Math.min(1, j / lh / .1, (1 - j / lh) / .12), fade = Math.max(0, Math.min(fx, fy));
       for (let c = 0; c < 3; c++) {
         let v = LOW[c] + (HIGH[c] - LOW[c]) * Math.min(1, e * 1.15);
-        v = lit > 0 ? v + (255 - v) * Math.min(1, lit * 1.4) : v + (SHADE[c] - v) * Math.min(1, -lit * 1.8);
-        d[q * 4 + c] = BG[c] + (v - BG[c]) * Math.max(0, fade);
+        v = lit > 0 ? v + (255 - v) * lit : v + (SHADE[c] - v) * -lit;
+        v += ([30, 35, 41][c] - v) * line;
+        d[q * 4 + c] = BG[c] + (v - BG[c]) * fade;
       }
       d[q * 4 + 3] = 255;
     }
+    for (let q = 0; q < lw * lh; q++) if (!d[q * 4 + 3]) { d[q * 4] = BG[0]; d[q * 4 + 1] = BG[1]; d[q * 4 + 2] = BG[2]; d[q * 4 + 3] = 255; }
     const t = document.createElement("canvas"); t.width = lw; t.height = lh; t.getContext("2d").putImageData(img, 0, 0);
     land = document.createElement("canvas"); land.width = w * dpr; land.height = h * dpr;
     const c = land.getContext("2d"); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
@@ -358,12 +366,7 @@ document.getElementById("to-join").addEventListener("click", e => {
   }
 
   // how thick the fog wants to be at each place: dense behind the text, thinner over the mountains
-  function fogBase(i, j) {
-    const x = i * CELL / w, y = j * CELL / h;
-    if (!wide) return .62 + .2 * (1 - y);
-    const left = Math.max(0, Math.min(1, (.52 - x) / .2));
-    return .62 + .38 * left;
-  }
+  function fogBase(i, j) { return .97; }
 
   function resize() {
     const b = canvas.getBoundingClientRect();
@@ -378,16 +381,24 @@ document.getElementById("to-join").addEventListener("click", e => {
     paintLand(); draw(performance.now());
   }
 
-  // part the fog along a stroke
-  function clear(x0, y0, x1, y1, rad, k) {
-    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (rad * .35)));
-    for (let s = 0; s <= steps; s++) {
-      const x = (x0 + (x1 - x0) * s / steps) / CELL, y = (y0 + (y1 - y0) * s / steps) / CELL, R = rad / CELL;
-      for (let j = Math.max(0, Math.floor(y - R)); j <= Math.min(gh - 1, Math.ceil(y + R)); j++)
-        for (let i = Math.max(0, Math.floor(x - R)); i <= Math.min(gw - 1, Math.ceil(x + R)); i++) {
-          const d = Math.hypot(i - x, j - y) / R; if (d >= 1) continue;
-          const q = j * gw + i; F[q] = Math.max(0, F[q] - k * (1 - d * d) ** 2 / Math.sqrt(steps) * 1.4);
+  // The fog is moved by a soft "breath" that follows the pointer: K is how much fog is pushed away
+  // at each place. It grows gently around the pointer, spreads a little and fades when the pointer
+  // moves on, so the fog thins and closes again in one smooth motion, never in hard strokes.
+  let K = null, P = null, target = null;
+  function breathe() {
+    if (!K || K.length !== F.length) K = new Float32Array(F.length);
+    if (target) {
+      P = P ? { x: P.x + (target.x - P.x) * .12, y: P.y + (target.y - P.y) * .12 } : { ...target };
+      const R = Math.min(w, h) * (wide ? .17 : .24) / CELL, x = P.x / CELL, y = P.y / CELL, inv = 1 / (2 * (R * .5) ** 2);
+      for (let j = Math.max(0, Math.floor(y - R * 1.4)); j <= Math.min(gh - 1, Math.ceil(y + R * 1.4)); j++)
+        for (let i = Math.max(0, Math.floor(x - R * 1.4)); i <= Math.min(gw - 1, Math.ceil(x + R * 1.4)); i++) {
+          const q = j * gw + i, b = Math.exp(-((i - x) ** 2 + (j - y) ** 2) * inv);
+          if (b > K[q]) K[q] += (b - K[q]) * .1;
         }
+    }
+    for (let q = 0; q < K.length; q++) {
+      K[q] *= .991; // the fog drifts back
+      F[q] += (base[q] * (1 - .96 * K[q]) - F[q]) * .05;
     }
   }
 
@@ -395,9 +406,10 @@ document.getElementById("to-join").addEventListener("click", e => {
     const t = reduce ? 0 : (now - t0) / 1000, d = fogImg.data;
     for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
       const q = j * gw + i;
-      // the fog drifts slowly to the right
-      const m = fbm2(i * .045 - t * .05, j * .06 + t * .01);
-      const a = Math.max(0, Math.min(1, F[q] * (.6 + .7 * m)));
+      // clouds drifting slowly to the right: where they thin out, the mountains show faintly through
+      const m = fbm2(i * .018 - t * .022, j * .026 + t * .005) * .75 + n2(i * .05 - t * .04, j * .06 - t * .01) * .25;
+      const thin = Math.max(0, Math.min(1, (m - .5) / .3)), sm = thin * thin * (3 - 2 * thin);
+      const a = Math.max(0, Math.min(1, F[q] * (1 - .3 * sm)));
       d[q * 4] = BG[0]; d[q * 4 + 1] = BG[1]; d[q * 4 + 2] = BG[2]; d[q * 4 + 3] = a * 255;
     }
     tctx.putImageData(fogImg, 0, 0);
@@ -408,41 +420,25 @@ document.getElementById("to-join").addEventListener("click", e => {
   }
 
   function loop(now) {
-    // the fog slowly comes back
-    for (let q = 0; q < F.length; q++) F[q] += (base[q] - F[q]) * .004;
-    if (intro) intro(now);
+    breathe();
     draw(now);
     requestAnimationFrame(loop);
   }
 
-  // a first walk, rising from the lower left to the upper right, so people see there is land under the fog
-  let intro = null;
-  function startIntro() {
-    const s0 = performance.now(), dur = 2600;
-    let prev = null;
-    intro = now => {
-      const u = Math.min(1, (now - s0) / dur), e = 1 - (1 - u) ** 2;
-      const x = w * (wide ? .45 + .5 * e : .05 + .9 * e), y = h * (wide ? .78 - .45 * e : .85 - .5 * e) + Math.sin(e * 9) * h * .03;
-      if (prev) clear(prev[0], prev[1], x, y, Math.min(w, h) * (wide ? .16 : .2), .9);
-      prev = [x, y];
-      if (u >= 1) intro = null;
-    };
-  }
-
   canvas.addEventListener("pointermove", e => {
-    const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-    if (last && performance.now() - last.t < 120) clear(last.x, last.y, x, y, Math.min(w, h) * (e.pointerType === "touch" ? .14 : .11), .55);
-    last = { x, y, t: performance.now() };
+    const b = canvas.getBoundingClientRect();
+    target = { x: e.clientX - b.left, y: e.clientY - b.top };
     if (!touched) { touched = true; setTimeout(() => hint.classList.add("gone"), 900); }
   });
-  canvas.addEventListener("pointerleave", () => { last = null; });
+  canvas.addEventListener("pointerleave", () => { target = null; });
+  canvas.addEventListener("pointerup", e => { if (e.pointerType === "touch") target = null; });
+  canvas.addEventListener("pointercancel", () => { target = null; });
 
   addEventListener("resize", () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 120); });
   resize();
   const io = new IntersectionObserver(es => {
     if (!es.some(e => e.isIntersecting)) return;
     io.disconnect();
-    if (!reduce) startIntro(); else clear(w * .5, h * .7, w * .95, h * .35, Math.min(w, h) * .18, .9);
     requestAnimationFrame(loop);
   }, { threshold: .3 });
   io.observe(canvas);
