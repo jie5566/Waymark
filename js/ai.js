@@ -56,10 +56,10 @@ window.JV = window.JV || {};
 
   // ---- simple mode: keyword rules, no AI ----
   const RULES = [
-    { type: "connect", re: /(聊|认识|coffee|fika|meetup|event|活动|私信|联系|met|talked|chat|träff|pratade)/i },
-    { type: "make", re: /(作品集|portfolio|\bapps?\b|做了|built|made|case study|byggde|skapade)/i },
-    { type: "learn", re: /(学|复盘|面试|learn|course|interview|lärde|intervju)/i },
-    { type: "rest", re: /(休息|rest|break|vila|ledig)/i },
+    { type: "connect", re: /(coffee|fika|meetup|event|met|talked|chat|träff|pratade)/i },
+    { type: "make", re: /(portfolio|\bapps?\b|built|made|case study|byggde|skapade)/i },
+    { type: "learn", re: /(learn|course|interview|lärde|intervju)/i },
+    { type: "rest", re: /(rest|break|vila|ledig)/i },
   ];
   const Q = {
     en: { apply: "Logged. Did you tailor your portfolio or CV for this one?", connect: "Logged. Anything from that conversation that stuck with you?", make: "Logged as a build. What did you make?", learn: "Logged. One line on what you took away?", rest: "Rest is part of the trip. Logged.", qr: ["Yes", "No", "Skip"] },

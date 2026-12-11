@@ -74,7 +74,7 @@ window.JV = window.JV || {};
       if (isApply) {
         patch.status = v.status; patch.roleType = v.roleType; patch.seniority = v.seniority;
         patch.focus = Object.fromEntries(JV.DIMS.map(d => [d, Number(v["f_" + d]) || 0]));
-        patch.skills = v.skills.split(/[,，;；]/).map(s => s.trim()).filter(Boolean);
+        patch.skills = v.skills.split(/[,;\uFF0C\uFF1B]/) /* also full-width comma and semicolon */.map(s => s.trim()).filter(Boolean);
         // Only count the scores and skills as hand edits if they actually differ from the AI's.
         if (e.ai && JSON.stringify(patch.focus) === JSON.stringify(e.ai.focus)) delete patch.focus;
         if (e.ai && JSON.stringify(patch.skills.map(JV.canonSkill)) === JSON.stringify(e.skills)) delete patch.skills;
