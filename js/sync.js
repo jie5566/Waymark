@@ -18,7 +18,8 @@ window.JV = window.JV || {};
     return items;
   }
 
-  JV.syncEnabled = () => !!(cfg.AI_URL && JV.getToken());
+  // Paused while this copy is too old: an old copy must never write records a newer one depends on.
+  JV.syncEnabled = () => !!(cfg.AI_URL && JV.getToken()) && !JV.updateRequired;
 
   JV.sync = function ({ force = false } = {}) {
     if (!JV.syncEnabled()) return Promise.reject(Object.assign(new Error("no token"), { status: 0 }));
@@ -28,9 +29,10 @@ window.JV = window.JV || {};
       if (!force && !items.length && Date.now() - (st.lastSyncAt || 0) < 60000) return { sent: 0, received: 0 };
       const res = await fetch(cfg.AI_URL.replace(/\/$/, "") + "/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-waymark-token": JV.getToken() },
-        body: JSON.stringify({ since: st.lastSync || 0, items }),
+        headers: Object.assign({ "Content-Type": "application/json", "x-waymark-token": JV.getToken() }, JV.clientHeaders()),
+        body: JSON.stringify({ since: st.lastSync || 0, schema: JV.DATA_SCHEMA, items }),
       });
+      if (JV.checkUpgradeResponse(res)) throw Object.assign(new Error("update required"), { status: 426 });
       if (!res.ok) throw Object.assign(new Error("sync " + res.status), { status: res.status });
       const data = await res.json();
       // Clear what we sent, unless it changed again while we were waiting.
@@ -39,7 +41,8 @@ window.JV = window.JV || {};
         if (!obj || (obj.updatedAt || 0) <= it.updatedAt) delete st.dirty[it.id];
       }
       const received = S.merge(data.items || []);
-      st.lastSync = data.cursor || st.lastSync; st.lastSyncAt = Date.now(); S.save();
+      // If something was too new to merge, keep the old cursor so the reloaded app fetches it again.
+      if (!JV.updateRequired) st.lastSync = data.cursor || st.lastSync; st.lastSyncAt = Date.now(); S.save();
       return { sent: items.length, received };
     })();
     running.finally(() => { running = null; }).catch(() => {});
