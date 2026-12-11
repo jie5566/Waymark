@@ -35,5 +35,7 @@ Delete all data: `POST /account/delete` with `{"confirm": "DELETE"}` replaces th
 so their other devices delete their copies on the next sync, and deletes their usage log (for the owner also the job list and
 settings). With `"account": true` the account itself is deleted too: records, sessions and the user row.
 
+Waitlist (`waitlist.js`): `POST /waitlist {email, lang, source, website}` is open without an account and outside the app's version check. It stores email, language, source and time in D1 table `waitlist` (the same answer whether or not the address was already there), ignores requests with the hidden `website` field filled in (bots), allows 10 requests per IP per hour, and sends one welcome email to new addresses through Resend (sender `WAITLIST_FROM`, else `MAIL_FROM`; replies go to `OWNER_EMAIL`, which is how people ask to be removed). `POST /waitlist/list` (owner only) returns everyone on the list. `ALLOWED_ORIGIN` may list several origins, comma-separated.
+
 Linked pages are only read when they are ordinary public web addresses (http/https, no IP addresses or local names);
 redirects are followed by hand, at most 3, and each hop is checked.
