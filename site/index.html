@@ -44,11 +44,11 @@ h1{margin:0;font-weight:300;font-size:clamp(40px,6.4vw,76px);line-height:1.04;le
 h1 .end{white-space:nowrap}
 .dot{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:var(--blue);vertical-align:.04em;margin-left:.06em}
 .lead{margin:26px 0 0;font-size:clamp(17px,1.6vw,19px);color:var(--muted);max-width:500px}
-.map{position:absolute;inset:0 0 0 40%;}
-.map canvas{width:100%;height:100%;display:block}
-.map-legend{position:absolute;right:var(--pad);bottom:22px;display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end;font-size:12px;color:var(--muted)}
-.map-legend span{display:flex;align-items:center;gap:6px}
-.map-legend svg{width:14px;height:14px}
+.map{position:absolute;inset:0;touch-action:pan-y}
+.map canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.hint{position:absolute;right:var(--pad);bottom:24px;font-size:12px;letter-spacing:.06em;color:var(--muted);transition:opacity .8s;pointer-events:none}
+.hint.gone{opacity:0}
+.hero-text{pointer-events:none}.hero-text .join,.hero-text a{pointer-events:auto}
 
 /* form */
 .join{margin-top:34px;max-width:470px}
@@ -74,11 +74,7 @@ section.points{padding:88px var(--pad) 40px;border-top:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
 .pt h3{margin:16px 0 8px;font-size:18px;font-weight:600}
 .pt p{margin:0;color:var(--muted)}
-.pt .art{height:56px;display:flex;align-items:center}
-.pt .art svg{height:56px;width:auto;overflow:visible}
-.marks{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:13px;color:var(--muted)}
-.marks span{display:flex;align-items:center;gap:6px}
-.marks svg{width:14px;height:14px}
+.pt{border-top:1px solid var(--ink);padding-top:6px}
 
 .close{padding:96px var(--pad) 110px;text-align:center}
 .close p.big{margin:0 auto;font-weight:300;font-size:clamp(28px,4vw,46px);line-height:1.15;max-width:760px}
@@ -92,9 +88,9 @@ footer p{margin:0;max-width:560px}
   .hero{display:flex;flex-direction:column;min-height:0}
   .hero-text{order:1}
   .map{order:2}
+  .hint{left:var(--pad);right:auto;bottom:14px}
   .hero-text{padding-top:24px;padding-bottom:8px}
-  .map{position:relative;inset:auto;height:min(80vw,380px);margin-top:0}
-  .map-legend{left:var(--pad);right:var(--pad);justify-content:flex-start;bottom:4px;gap:6px 14px}
+  .map{position:relative;inset:auto;height:min(90vw,420px);margin-top:-10px}
   .grid{grid-template-columns:1fr;gap:44px}
   section.points{padding-top:64px}
 }
@@ -118,7 +114,7 @@ footer p{margin:0;max-width:560px}
   <div class="hero">
     <div class="map" aria-hidden="true">
       <canvas id="map"></canvas>
-      <div class="map-legend" id="legend"></div>
+      <div class="hint" id="hint"></div>
     </div>
     <div class="hero-text">
       <p class="eyebrow" data-t="eyebrow"></p>
@@ -145,24 +141,14 @@ footer p{margin:0;max-width:560px}
     <h2 id="points-title" data-t="pointsTitle"></h2>
     <div class="grid">
       <div class="pt">
-        <div class="art" aria-hidden="true">
-          <svg viewBox="0 0 120 56"><g fill="none" stroke="#1E2329" stroke-width="1.4"><path d="M4 46 C30 46 34 20 60 20 S92 40 116 12" stroke-dasharray="2 5" stroke-linecap="round" opacity=".5"/></g><circle cx="14" cy="45" r="4" fill="#1E2329"/><rect x="41" y="23" width="8" height="8" fill="#1E2329"/><circle cx="74" cy="25" r="3.2" fill="none" stroke="#1E2329" stroke-width="1.4"/><circle cx="66" cy="25" r="3.2" fill="#1E2329"/><path d="M69 25h2" stroke="#1E2329" stroke-width="1.4"/><circle cx="96" cy="22" r="2.6" fill="#1E2329"/><path d="M90 29h12" stroke="#1E2329" stroke-width="1.4" stroke-linecap="round"/><circle cx="114" cy="13" r="9" fill="none" stroke="#2F5D8C" stroke-width="1.2" opacity=".5"/><circle cx="114" cy="13" r="4.5" fill="#2F5D8C"/></svg>
-        </div>
         <h3 data-t="p1t"></h3>
         <p data-t="p1"></p>
-        <div class="marks" id="marks"></div>
       </div>
       <div class="pt">
-        <div class="art" aria-hidden="true">
-          <svg viewBox="0 0 120 56"><defs><linearGradient id="fog" x1="0" x2="1"><stop offset="0" stop-color="#1E2329" stop-opacity=".08"/><stop offset="1" stop-color="#1E2329" stop-opacity=".85"/></linearGradient></defs><path d="M2 50 C18 50 24 34 36 34 S52 44 62 40 S80 10 94 10 S112 30 118 34" fill="none" stroke="url(#fog)" stroke-width="1.4" stroke-linecap="round"/><path d="M14 54 C30 54 40 46 54 46 S78 30 96 26" fill="none" stroke="url(#fog)" stroke-width="1" opacity=".5" stroke-linecap="round"/></svg>
-        </div>
         <h3 data-t="p2t"></h3>
         <p data-t="p2"></p>
       </div>
       <div class="pt">
-        <div class="art" aria-hidden="true">
-          <svg viewBox="0 0 120 56"><rect x="2" y="8" width="76" height="26" rx="13" fill="#fff" stroke="#D5DAE1"/><path d="M14 21h52" stroke="#D5DAE1" stroke-width="5" stroke-linecap="round"/><rect x="42" y="30" width="76" height="22" rx="11" fill="#1E2329"/><path d="M54 41h36" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/><text x="100" y="45.5" font-family="Nunito Sans, sans-serif" font-size="14" font-weight="600" fill="#fff">?</text></svg>
-        </div>
         <h3 data-t="p3t"></h3>
         <p data-t="p3"></p>
       </div>
@@ -210,9 +196,8 @@ const T = {
     closeLine: "Not there yet? Look how far you've come.",
     privacy: "We keep only your email address, stored in the EU, to tell you when Wayrise opens. Reply to that email at any time and we'll remove it.",
     byline: "Wayrise is a Jvision product.",
-    types: { apply: "Applied", connect: "Connected", make: "Built", learn: "Studied", rest: "Rested" },
-    today: "Today",
-    dirs: ["Product design", "Service design", "Front-end"],
+    hint: "Move across the mountains to clear the fog",
+    hintTouch: "Swipe across the mountains to clear the fog",
   },
   sv: {
     title: "Wayrise · Vägen växer medan du går",
@@ -238,21 +223,11 @@ const T = {
     closeLine: "Inte framme än? Se hur långt du har kommit.",
     privacy: "Vi sparar bara din mejladress, inom EU, för att berätta när Wayrise öppnar. Svara på det mejlet när du vill så tar vi bort den.",
     byline: "Wayrise är en produkt från Jvision.",
-    types: { apply: "Ansökt", connect: "Kontakt", make: "Byggt", learn: "Studerat", rest: "Vilat" },
-    today: "I dag",
-    dirs: ["Produktdesign", "Tjänstedesign", "Frontend"],
+    hint: "Dra över bergen så lättar dimman",
+    hintTouch: "Svep över bergen så lättar dimman",
   },
 };
 
-// The five marks, the same shapes as on the app's map.
-const MARK = {
-  apply: '<circle cx="7" cy="7" r="3.6" fill="#1E2329"/>',
-  connect: '<circle cx="4" cy="7" r="2.4" fill="#1E2329"/><circle cx="10.4" cy="7" r="2.4" fill="none" stroke="#1E2329" stroke-width="1.2"/><path d="M6.4 7h1.6" stroke="#1E2329" stroke-width="1.2"/>',
-  make: '<rect x="3.6" y="3.6" width="6.8" height="6.8" fill="#1E2329"/>',
-  learn: '<path d="M7 4.6C5.6 3.8 3.8 3.6 2 3.8v6.2c1.8-.2 3.6 0 5 .8 1.4-.8 3.2-1 5-.8V3.8c-1.8-.2-3.6 0-5 .8zM7 4.6v6.2" fill="none" stroke="#1E2329" stroke-width="1.1" stroke-linejoin="round"/>',
-  rest: '<circle cx="7" cy="5" r="2.4" fill="#1E2329"/><path d="M2.5 10.2h9" stroke="#1E2329" stroke-width="1.2" stroke-linecap="round"/>',
-};
-const markRow = t => Object.keys(MARK).map(k => `<span><svg viewBox="0 0 14 14" aria-hidden="true">${MARK[k]}</svg>${t.types[k]}</span>`).join("");
 
 let lang = (navigator.language || "en").toLowerCase().startsWith("sv") ? "sv" : "en";
 try { const saved = localStorage.getItem("wayrise.site.lang"); if (saved === "sv" || saved === "en") lang = saved; } catch {}
@@ -265,8 +240,7 @@ function render() {
   const [a, b] = t.slogan, words = b.split(" "), last = words.pop();
   document.getElementById("slogan").innerHTML = `${a}<br>${words.join(" ")} <span class="end">${last}<span class="dot" aria-hidden="true"></span></span>`;
   document.getElementById("email").placeholder = t.placeholder;
-  document.getElementById("marks").innerHTML = markRow(t);
-  document.getElementById("legend").innerHTML = markRow(t);
+  document.getElementById("hint").textContent = matchMedia("(hover: none)").matches ? t.hintTouch : t.hint;
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   if (window.mapRedraw) window.mapRedraw();
 }
@@ -305,212 +279,142 @@ document.getElementById("to-join").addEventListener("click", e => {
   setTimeout(() => { const i = document.getElementById("email"); if (!form.hidden) i.focus({ preventScroll: true }); }, 450);
 });
 
-// ---------- the map: soft terrain, the fog clears as the steps appear ----------
+// ---------- the hero: layered mountains under fog; the fog parts where you move ----------
 (function () {
-  const canvas = document.getElementById("map"), main = canvas.getContext("2d");
-  let ctx = main, cache = null;
+  const canvas = document.getElementById("map"), ctx = canvas.getContext("2d");
+  const hint = document.getElementById("hint");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const FOG = [242, 244, 247], LOW = [228, 234, 239], HIGH = [252, 253, 254], SHADE = [198, 209, 219];
-  const W = 1000, H = 640, CELL = 4; // world size, grid cell in world units
+  const BG = [242, 244, 247], CELL = 6;
+  let w = 0, h = 0, dpr = 1, gw = 0, gh = 0, F = null, base = null, land = null, fogImg = null, tile = null, tctx = null;
+  let wide = true, touched = false, last = null, t0 = performance.now();
 
-  // Three directions, each a ridge that grows week by week away from the camp.
-  const CAMP = { x: 250, y: 520 };
-  const ridges = [
-    { pts: [[400, 430], [500, 360], [600, 280], [690, 200], [770, 140]], kinds: ["apply", "learn", "connect", "apply", "make", "apply", "connect", "apply", "learn", "apply", "make", "apply"], grow: 1.6 },
-    { pts: [[420, 560], [540, 545], [660, 520], [780, 500]], kinds: ["learn", "apply", "connect", "rest", "make", "apply", "learn"], grow: 1 },
-    { pts: [[200, 380], [230, 290], [280, 215]], kinds: ["learn", "make", "learn", "rest"], grow: .8 },
-  ];
-  const lerpPath = (pts, u) => {
-    const seg = pts.length - 1, f = Math.min(seg - 1e-6, u * seg), i = Math.floor(f), k = f - i;
-    return { x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, y: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k };
-  };
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // smooth 1D and 2D value noise
+  const rnd = (i, s = 0) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const sm = t => t * t * (3 - 2 * t);
+  const n1 = (x, s) => { const i = Math.floor(x), f = x - i; return rnd(i, s) + (rnd(i + 1, s) - rnd(i, s)) * sm(f); };
+  const fbm1 = (x, s) => { let v = 0, a = .5, f = 1; for (let o = 0; o < 5; o++) { v += a * n1(x * f, s + o * 7); a *= .5; f *= 2.03; } return v; };
+  const h2 = (i, j) => { const x = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j);
+    const a = h2(i, j), b = h2(i + 1, j), c = h2(i, j + 1), d = h2(i + 1, j + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; };
+  const fbm2 = (x, y) => n2(x, y) * .55 + n2(x * 2.1 + 5, y * 2.1) * .3 + n2(x * 4.3, y * 4.3 + 9) * .15;
 
-  // records, in the order they happened (interleaved across the directions)
-  const recs = [];
-  ridges.forEach((r, ri) => r.kinds.forEach((kind, i) => {
-    const u = (i + .5) / r.kinds.length, p = lerpPath(r.pts, u), side = (rnd() - .5) * 36;
-    const q = lerpPath(r.pts, Math.min(1, u + .01)), dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1;
-    recs.push({ x: p.x - dy / d * side, y: p.y + dx / d * side, kind, ri, u, t: u + ri * .07 + rnd() * .05 });
-  }));
-  // the rest stops in camp
-  [["rest", -20, 6], ["learn", 18, -10], ["apply", 4, 22]].forEach(([kind, dx, dy], i) => recs.push({ x: CAMP.x + dx, y: CAMP.y + dy, kind, ri: -1, u: 0, t: .02 + i * .12 }));
-  recs.sort((a, b) => a.t - b.t);
-  const today = recs.filter(r => r.ri === 0).sort((a, b) => b.u - a.u)[0];
-  recs.splice(recs.indexOf(today), 1); recs.push(today); // the last step is today
-  today.today = true;
-
-  // height field
-  const GW = Math.ceil(W / CELL), GH = Math.ceil(H / CELL);
-  const Hf = new Float32Array(GW * GH), R = new Float32Array(GW * GH);
-  const splat = (arr, x, y, s, a) => {
-    const r = Math.ceil(2.6 * s / CELL), cx = x / CELL, cy = y / CELL, inv = 1 / (2 * (s / CELL) ** 2);
-    for (let j = Math.max(0, Math.floor(cy - r)); j <= Math.min(GH - 1, cy + r); j++)
-      for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(GW - 1, cx + r); i++) {
-        const d2 = (i - cx) ** 2 + (j - cy) ** 2; arr[j * GW + i] += a * Math.exp(-d2 * inv);
+  // Five ranges, far to near. The land as a whole rises to the right: the way rises.
+  function paintLand() {
+    land = document.createElement("canvas"); land.width = w * dpr; land.height = h * dpr;
+    const c = land.getContext("2d"); c.scale(dpr, dpr);
+    c.fillStyle = "rgb(242,244,247)"; c.fillRect(0, 0, w, h);
+    const L = 5, tones = [[226, 232, 238], [216, 224, 232], [204, 214, 224], [192, 204, 216], [180, 194, 208]];
+    for (let k = 0; k < L; k++) {
+      const top = wide ? .40 + k * .095 : .30 + k * .12, amp = h * (wide ? .20 - k * .022 : .22 - k * .025);
+      const rise = h * (wide ? .26 - k * .03 : .18 - k * .02), freq = (wide ? 2.2 : 1.5) + k * .55;
+      const pts = [];
+      for (let x = -10; x <= w + 10; x += 4) {
+        const u = x / w, y = h * top - rise * u - amp * (fbm1(x / w * freq + k * 3.7, k * 13 + 1) - .3) * 1.7;
+        pts.push([x, y]);
       }
-  };
-  ridges.forEach(r => { for (let u = 0; u <= 1; u += .03) { const p = lerpPath(r.pts, u); splat(Hf, p.x, p.y, 44 * (.8 + .3 * r.grow), .3 * (.5 + u * r.grow * .7)); } });
-  recs.forEach(r => splat(Hf, r.x, r.y, 26, .14));
-  splat(Hf, CAMP.x, CAMP.y, 80, .3);
-  // a little texture so it reads as land
-  for (let i = 0; i < 70; i++) splat(Hf, rnd() * W, rnd() * H, 30 + rnd() * 50, (rnd() - .4) * .06);
-  let hMax = 0; for (const v of Hf) hMax = Math.max(hMax, v);
-
-  // lit colour of each cell (hillshade from the top left)
-  const land = new Uint8ClampedArray(GW * GH * 3);
-  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-    const k = j * GW + i, h = Hf[k] / hMax;
-    const gx = (Hf[j * GW + Math.min(GW - 1, i + 1)] - Hf[j * GW + Math.max(0, i - 1)]) / hMax * 22;
-    const gy = (Hf[Math.min(GH - 1, j + 1) * GW + i] - Hf[Math.max(0, j - 1) * GW + i]) / hMax * 22;
-    const lit = Math.max(-1, Math.min(1, -(gx * -.7 + gy * -.7) / Math.hypot(gx, gy, 1) * 1.6));
-    for (let c = 0; c < 3; c++) {
-      let v = LOW[c] + (HIGH[c] - LOW[c]) * Math.min(1, h * 1.1);
-      v = lit < 0 ? v + (SHADE[c] - v) * -lit * .65 : v + (255 - v) * lit * .5;
-      land[k * 3 + c] = v;
+      const minY = Math.min(...pts.map(p => p[1]));
+      const g = c.createLinearGradient(0, minY, 0, minY + h * .32);
+      const [r, gg, b] = tones[k];
+      g.addColorStop(0, `rgb(${r},${gg},${b})`); g.addColorStop(1, "rgb(242,244,247)");
+      c.beginPath(); c.moveTo(pts[0][0], h + 10); pts.forEach(p => c.lineTo(p[0], p[1])); c.lineTo(w + 10, h + 10); c.closePath();
+      c.fillStyle = g; c.fill();
+      c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
+      c.strokeStyle = `rgba(30,35,41,${.10 + k * .055})`; c.lineWidth = .8 + k * .12; c.stroke();
     }
   }
 
-  // reveal: around camp, the footpaths and every record as it appears
-  const paths = ridges.map(r => ({ a: CAMP, b: { x: r.pts[0][0], y: r.pts[0][1] } }));
-  splat(R, CAMP.x, CAMP.y, 56, .9);
-  const img = ctx.createImageData(GW, GH), tile = document.createElement("canvas"); tile.width = GW; tile.height = GH;
-  const tctx = tile.getContext("2d");
-
-  const DUR = 5200, STEP = DUR / recs.length;
-  let start = 0, shown = 0, done = false, fit = { s: 1, ox: 0, oy: 0 }, dpr = 1;
-  const pathDone = new Set();
-
-  function reveal(rec) {
-    splat(R, rec.x, rec.y, rec.today ? 64 : 44, rec.today ? 1.1 : .62);
-    if (rec.ri >= 0 && !pathDone.has(rec.ri)) {
-      pathDone.add(rec.ri);
-      const { a, b } = paths[rec.ri];
-      for (let u = 0; u <= 1; u += .08) splat(R, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, 26, .3);
-    }
-    // along the ridge back to the previous step
-    if (rec.ri >= 0) for (let u = Math.max(0, rec.u - .1); u <= rec.u; u += .03) { const p = lerpPath(ridges[rec.ri].pts, u); splat(R, p.x, p.y, 36, .16); }
+  // how thick the fog wants to be at each place: dense behind the text, thinner over the mountains
+  function fogBase(i, j) {
+    const x = i * CELL / w, y = j * CELL / h;
+    if (!wide) return .62 + .2 * (1 - y);
+    const left = Math.max(0, Math.min(1, (.52 - x) / .2));
+    return .62 + .38 * left;
   }
 
   function resize() {
-    const b = canvas.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
-    canvas.width = Math.round(b.width * dpr); canvas.height = Math.round(b.height * dpr);
-    // fit the walked area (x 150–820, y 100–600) into the box
-    const s = Math.min(b.width / 780, b.height / 560);
-    fit = { s, ox: b.width / 2 - 505 * s, oy: b.height / 2 - 345 * s };
-    cache = null; draw();
-  }
-  const X = x => (fit.ox + x * fit.s) * dpr, Y = y => (fit.oy + y * fit.s) * dpr;
-
-  function drawMark(r, a) {
-    const s = fit.s * dpr, x = X(r.x), y = Y(r.y), u = Math.max(5.5, 6 * fit.s) * dpr / 6;
-    ctx.globalAlpha = a; ctx.fillStyle = ctx.strokeStyle = "#1E2329"; ctx.lineWidth = 1.2 * u;
-    ctx.beginPath();
-    if (r.today) {
-      ctx.globalAlpha = a * .5; ctx.strokeStyle = "#2F5D8C"; ctx.lineWidth = 1.4 * u;
-      const pulse = done && !reduce ? 1 + .12 * Math.sin(performance.now() / 700) : 1;
-      ctx.arc(x, y, 11 * u * pulse, 0, 7); ctx.stroke();
-      ctx.globalAlpha = a; ctx.fillStyle = "#2F5D8C"; ctx.beginPath(); ctx.arc(x, y, 5.5 * u, 0, 7); ctx.fill();
-      ctx.font = `600 ${12 * dpr}px Nunito Sans, sans-serif`; ctx.fillStyle = "#2F5D8C"; ctx.textAlign = "left";
-      ctx.fillText(T[lang].today, x + 17 * u, y + 4 * dpr);
-    } else if (r.kind === "apply") { ctx.arc(x, y, 3.4 * u, 0, 7); ctx.fill(); }
-    else if (r.kind === "make") { ctx.fillRect(x - 3.2 * u, y - 3.2 * u, 6.4 * u, 6.4 * u); }
-    else if (r.kind === "connect") {
-      ctx.arc(x - 3.2 * u, y, 2.3 * u, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.arc(x + 3.2 * u, y, 2.3 * u, 0, 7); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x - 1 * u, y); ctx.lineTo(x + .9 * u, y); ctx.stroke();
-    } else if (r.kind === "learn") {
-      ctx.moveTo(x, y - 2.4 * u); ctx.quadraticCurveTo(x - 2.5 * u, y - 3.6 * u, x - 5 * u, y - 3.2 * u); ctx.lineTo(x - 5 * u, y + 3 * u);
-      ctx.quadraticCurveTo(x - 2.5 * u, y + 2.6 * u, x, y + 3.8 * u); ctx.quadraticCurveTo(x + 2.5 * u, y + 2.6 * u, x + 5 * u, y + 3 * u);
-      ctx.lineTo(x + 5 * u, y - 3.2 * u); ctx.quadraticCurveTo(x + 2.5 * u, y - 3.6 * u, x, y - 2.4 * u); ctx.lineTo(x, y + 3.8 * u); ctx.stroke();
-    } else if (r.kind === "rest") {
-      ctx.arc(x, y - 2 * u, 2.3 * u, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x - 4.5 * u, y + 3 * u); ctx.lineTo(x + 4.5 * u, y + 3 * u); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+    const b = canvas.getBoundingClientRect();
+    w = b.width; h = b.height; dpr = Math.min(2, devicePixelRatio || 1); wide = w >= 900 && innerWidth >= 900;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    gw = Math.ceil(w / CELL) + 1; gh = Math.ceil(h / CELL) + 1;
+    const old = F, ow = old ? Math.round(old.length / (old.gh || 1)) : 0;
+    F = new Float32Array(gw * gh); base = new Float32Array(gw * gh);
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { base[j * gw + i] = fogBase(i, j); F[j * gw + i] = base[j * gw + i]; }
+    tile = document.createElement("canvas"); tile.width = gw; tile.height = gh; tctx = tile.getContext("2d");
+    fogImg = tctx.createImageData(gw, gh);
+    paintLand(); draw(performance.now());
   }
 
-  function draw(now = performance.now()) {
-    // once the walk is finished, everything but the pulsing "today" ring is kept as one picture
-    if (done) {
-      if (!cache) {
-        cache = document.createElement("canvas"); cache.width = canvas.width; cache.height = canvas.height;
-        ctx = cache.getContext("2d"); drawBase(now, true); ctx = main;
-      }
-      main.clearRect(0, 0, canvas.width, canvas.height); main.drawImage(cache, 0, 0);
-      drawMark(recs[recs.length - 1], 1);
-      return;
+  // part the fog along a stroke
+  function clear(x0, y0, x1, y1, rad, k) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (rad * .35)));
+    for (let s = 0; s <= steps; s++) {
+      const x = (x0 + (x1 - x0) * s / steps) / CELL, y = (y0 + (y1 - y0) * s / steps) / CELL, R = rad / CELL;
+      for (let j = Math.max(0, Math.floor(y - R)); j <= Math.min(gh - 1, Math.ceil(y + R)); j++)
+        for (let i = Math.max(0, Math.floor(x - R)); i <= Math.min(gw - 1, Math.ceil(x + R)); i++) {
+          const d = Math.hypot(i - x, j - y) / R; if (d >= 1) continue;
+          const q = j * gw + i; F[q] = Math.max(0, F[q] - k * (1 - d * d) ** 2 / Math.sqrt(steps) * 1.4);
+        }
     }
-    drawBase(now, false);
   }
 
-  function drawBase(now, skipToday) {
-    // terrain under fog
-    const d = img.data;
-    for (let k = 0, n = GW * GH; k < n; k++) {
-      const a = Math.min(1, R[k]) ** 1.3;
-      d[k * 4] = FOG[0] + (land[k * 3] - FOG[0]) * a;
-      d[k * 4 + 1] = FOG[1] + (land[k * 3 + 1] - FOG[1]) * a;
-      d[k * 4 + 2] = FOG[2] + (land[k * 3 + 2] - FOG[2]) * a;
-      d[k * 4 + 3] = 255;
+  function draw(now) {
+    const t = reduce ? 0 : (now - t0) / 1000, d = fogImg.data;
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+      const q = j * gw + i;
+      // the fog drifts slowly to the right
+      const m = fbm2(i * .045 - t * .05, j * .06 + t * .01);
+      const a = Math.max(0, Math.min(1, F[q] * (.6 + .7 * m)));
+      d[q * 4] = BG[0]; d[q * 4 + 1] = BG[1]; d[q * 4 + 2] = BG[2]; d[q * 4 + 3] = a * 255;
     }
-    tctx.putImageData(img, 0, 0);
-    ctx.fillStyle = "rgb(242,244,247)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    tctx.putImageData(fogImg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(land, 0, 0);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(tile, X(0), Y(0), X(W) - X(0), Y(H) - Y(0));
-    // the land fades back into fog at the edges of the box, so it never ends in a hard line
-    const cw = canvas.width, ch = canvas.height, e = Math.min(cw, ch) * .22;
-    [[0, 0, e, 0, 0, 0, e, ch], [cw, 0, cw - e, 0, cw - e, 0, e, ch], [0, 0, 0, e, 0, 0, cw, e], [0, ch, 0, ch - e, 0, ch - e, cw, e]]
-      .forEach(([x0, y0, x1, y1, rx, ry, rw, rh]) => {
-        const g = ctx.createLinearGradient(x0, y0, x1, y1);
-        g.addColorStop(0, "rgba(242,244,247,1)"); g.addColorStop(1, "rgba(242,244,247,0)");
-        ctx.fillStyle = g; ctx.fillRect(rx, ry, rw, rh);
-      });
-
-    // footpaths from camp
-    ctx.setLineDash([2 * dpr, 5 * dpr]); ctx.lineCap = "round"; ctx.strokeStyle = "rgba(30,35,41,.28)"; ctx.lineWidth = 1.2 * dpr;
-    paths.forEach((p, i) => { if (!pathDone.has(i)) return; ctx.beginPath(); ctx.moveTo(X(p.a.x), Y(p.a.y)); ctx.lineTo(X(p.b.x), Y(p.b.y)); ctx.stroke(); });
-    ctx.setLineDash([]);
-
-    // direction names once their mountain is out of the fog
-    ctx.font = `400 ${12.5 * dpr}px Nunito Sans, sans-serif`; ctx.fillStyle = "#5E6670"; ctx.textAlign = "center";
-    const labelAt = [[560, 225], [700, 585], [190, 225]];
-    ridges.forEach((r, i) => {
-      const n = recs.slice(0, shown).filter(x => x.ri === i).length;
-      if (n < 3) return;
-      ctx.globalAlpha = Math.min(1, (n - 2) / 3); ctx.fillText(T[lang].dirs[i], X(labelAt[i][0]), Y(labelAt[i][1]));
-    });
-    ctx.globalAlpha = 1;
-
-    // camp
-    ctx.strokeStyle = "rgba(30,35,41,.35)"; ctx.lineWidth = 1 * dpr; ctx.beginPath(); ctx.arc(X(CAMP.x), Y(CAMP.y), 30 * fit.s * dpr, 0, 7); ctx.setLineDash([1.5 * dpr, 4 * dpr]); ctx.stroke(); ctx.setLineDash([]);
-
-    // records
-    for (let i = 0; i < shown; i++) {
-      const r = recs[i], age = reduce || done ? 1 : Math.min(1, (now - start - i * STEP) / 500);
-      if (!(skipToday && r.today)) drawMark(r, Math.max(0, age));
-    }
+    ctx.drawImage(tile, 0, 0, gw * CELL * dpr, gh * CELL * dpr);
   }
 
-  function tick(now) {
-    if (!start) start = now;
-    const want = Math.min(recs.length, Math.floor((now - start) / STEP) + 1);
-    while (shown < want) reveal(recs[shown++]);
-    if (shown === recs.length && now - start > DUR + 600) done = true;
+  function loop(now) {
+    // the fog slowly comes back
+    for (let q = 0; q < F.length; q++) F[q] += (base[q] - F[q]) * .004;
+    if (intro) intro(now);
     draw(now);
-    requestAnimationFrame(tick);
+    requestAnimationFrame(loop);
   }
 
-  window.mapRedraw = () => { cache = null; draw(); };
-  addEventListener("resize", resize);
-  if (reduce) { recs.forEach(reveal); shown = recs.length; done = true; resize(); }
-  else {
-    resize();
-    // start when the map is on screen
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); requestAnimationFrame(tick); } }, { threshold: .25 });
-    io.observe(canvas);
+  // a first walk, rising from the lower left to the upper right, so people see there is land under the fog
+  let intro = null;
+  function startIntro() {
+    const s0 = performance.now(), dur = 2600;
+    let prev = null;
+    intro = now => {
+      const u = Math.min(1, (now - s0) / dur), e = 1 - (1 - u) ** 2;
+      const x = w * (wide ? .45 + .5 * e : .05 + .9 * e), y = h * (wide ? .78 - .45 * e : .85 - .5 * e) + Math.sin(e * 9) * h * .03;
+      if (prev) clear(prev[0], prev[1], x, y, Math.min(w, h) * (wide ? .16 : .2), .9);
+      prev = [x, y];
+      if (u >= 1) intro = null;
+    };
   }
+
+  canvas.addEventListener("pointermove", e => {
+    const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    if (last && performance.now() - last.t < 120) clear(last.x, last.y, x, y, Math.min(w, h) * (e.pointerType === "touch" ? .14 : .11), .55);
+    last = { x, y, t: performance.now() };
+    if (!touched) { touched = true; setTimeout(() => hint.classList.add("gone"), 900); }
+  });
+  canvas.addEventListener("pointerleave", () => { last = null; });
+
+  addEventListener("resize", () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 120); });
+  resize();
+  const io = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    io.disconnect();
+    if (!reduce) startIntro(); else clear(w * .5, h * .7, w * .95, h * .35, Math.min(w, h) * .18, .9);
+    requestAnimationFrame(loop);
+  }, { threshold: .3 });
+  io.observe(canvas);
 })();
+
 
 render();
 </script>
