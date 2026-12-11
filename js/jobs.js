@@ -16,9 +16,10 @@ window.JV = window.JV || {};
   JV.jobsApi = async function (body) {
     const res = await fetch(cfg.AI_URL.replace(/\/$/, "") + "/jobs", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-waymark-token": JV.getToken() },
+      headers: Object.assign({ "Content-Type": "application/json", "x-waymark-token": JV.getToken() }, JV.clientHeaders()),
       body: JSON.stringify(body),
     });
+    JV.checkUpgradeResponse(res);
     if (!res.ok) throw Object.assign(new Error("jobs " + res.status), { status: res.status });
     return res.json();
   };
