@@ -158,7 +158,7 @@ export default {
 
   let body;
   try { body = await req.json(); } catch { return json({ error: "Bad JSON" }, 400); }
-  const { message = "", history = [], lang = "zh", stats = {}, today = "", mode = "chat" } = body;
+  const { message = "", history = [], lang = "en", stats = {}, today = "", mode = "chat" } = body;
   const list = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string").map(x => x.slice(0, 40)).slice(0, 40);
   const regions = list(body.regions), topics = list(body.topics);
   const quiet = mode === "analyze" ? true : !!body.quiet;

@@ -112,7 +112,7 @@ const profileSchema = {
     focus: { type: "OBJECT", properties: Object.fromEntries(DIMS.map(d => [d, { type: "INTEGER" }])) },
     skills: { type: "ARRAY", items: { type: "STRING" }, maxItems: 10 },
     language: { type: "STRING" },
-    summary: { type: "OBJECT", properties: { zh: { type: "STRING" }, en: { type: "STRING" }, sv: { type: "STRING" } } },
+    summary: { type: "OBJECT", properties: { en: { type: "STRING" }, sv: { type: "STRING" } } },
   },
   required: ["relevant", "roleType", "seniority", "focus", "skills", "summary"],
   propertyOrdering: ["relevant", "roleType", "seniority", "focus", "skills", "language", "summary"],
@@ -126,7 +126,7 @@ Return:
 - focus: how much the ad demands each area, 0 = not at all, 1 = mentioned, 2 = important, 3 = core: ux, ui, research, product, ai, code, systems, brand.
 - skills: at most 10 concrete skills or tools the ad asks for, short, English, lower case, no repeats.
 - language: the language the ad requires (e.g. "swedish", "english", "swedish+english").
-- summary: one line (max 90 characters) per language, zh in Simplified Chinese, en in English, sv in Swedish, saying what the role is about and anything notable (language requirement, seniority). No praise, no emojis.`;
+- summary: one line (max 90 characters) per language, en in English, sv in Swedish, saying what the role is about and anything notable (language requirement, seniority). No praise, no emojis.`;
 
 async function profileJob(env, job, used = []) {
   const key = env.GEMINI_API_KEY; if (!key) return null;
@@ -162,7 +162,7 @@ function cleanProfile(p) {
     focus: Object.fromEntries(DIMS.map(d => [d, Math.max(0, Math.min(3, Math.round(Number(p.focus?.[d]) || 0)))])),
     skills: [...new Set((p.skills || []).map(s => cut(s, 40).toLowerCase()).filter(Boolean))].slice(0, 10),
     language: cut(p.language, 30),
-    summary: { zh: cut(p.summary?.zh, 120), en: cut(p.summary?.en, 120), sv: cut(p.summary?.sv, 120) },
+    summary: { en: cut(p.summary?.en, 120), sv: cut(p.summary?.sv, 120) },
   };
 }
 

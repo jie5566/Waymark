@@ -62,15 +62,14 @@ window.JV = window.JV || {};
     { type: "rest", re: /(休息|rest|break|vila|ledig)/i },
   ];
   const Q = {
-    zh: { apply: "记下了。这份你有改作品集或简历吗？", connect: "记下了。聊完有什么让你印象深的吗？", make: "记下了，这算一次创作。做的是什么？", learn: "记下了。一句话说说收获？", rest: "休息也是赶路的一部分，记下了。", qr: ["有改", "没改", "先跳过"] },
     en: { apply: "Logged. Did you tailor your portfolio or CV for this one?", connect: "Logged. Anything from that conversation that stuck with you?", make: "Logged as a build. What did you make?", learn: "Logged. One line on what you took away?", rest: "Rest is part of the trip. Logged.", qr: ["Yes", "No", "Skip"] },
     sv: { apply: "Noterat. Anpassade du portfolion eller CV:t för den här?", connect: "Noterat. Något från samtalet som fastnade?", make: "Noterat som ett bygge. Vad gjorde du?", learn: "Noterat. En rad om vad du tog med dig?", rest: "Vila är en del av resan. Noterat.", qr: ["Ja", "Nej", "Hoppa över"] },
   };
   function demo(message) {
-    const s = JV.store.state, q = Q[s.lang] || Q.zh;
+    const s = JV.store.state, q = Q[s.lang] || Q.en;
     const url = message.match(/https?:\/\/\S+/)?.[0];
     if (!url && q.qr.includes(message.trim())) {
-      const ok = { zh: "好的，记住了。", en: "Got it.", sv: "Uppfattat." }[s.lang];
+      const ok = { en: "Got it.", sv: "Uppfattat." }[s.lang] || "Got it.";
       return Promise.resolve({ reply: ok, quickReplies: [], entries: [] });
     }
     let type = url ? "apply" : (RULES.find(r => r.re.test(message))?.type || "apply");

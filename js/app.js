@@ -6,7 +6,7 @@
   // ---------- language & static text ----------
   function applyLang() {
     const t = JV.t();
-    document.documentElement.lang = { zh: "zh-CN", en: "en", sv: "sv" }[st.lang];
+    document.documentElement.lang = st.lang === "sv" ? "sv" : "en";
     $$("[data-i18n]").forEach(n => { const v = t[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
     $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === st.lang)));
     $("#msg").placeholder = t.placeholder;

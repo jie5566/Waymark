@@ -21,13 +21,16 @@ window.JV = window.JV || {};
 (function () {
   const KEY = "waymark.v1";
   const SCHEMA = JV.DATA_SCHEMA || 2;
-  const blank = () => ({ schema: SCHEMA, lang: "zh", quiet: false, regions: [], entries: [], chat: [],
+  // The app speaks English and Swedish: Swedish when the browser prefers it, otherwise English.
+  const browserLang = () => { try { return (navigator.languages || [navigator.language]).some(l => /^(sv|nb|nn|no|da)\b/i.test(l || "")) ? "sv" : "en"; } catch { return "en"; } };
+  const blank = () => ({ schema: SCHEMA, lang: browserLang(), quiet: false, regions: [], entries: [], chat: [],
     startedAt: new Date().toISOString(), tombstones: [], dirty: {}, lastSync: 0,
     // Suggested directions: topics put off ("not yet": count when asked) or turned down, and the last day one was shown.
     proposals: { snoozed: {}, dismissed: {}, lastShown: "" } });
   let state;
   try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { state = blank(); }
   // Saved by a newer version of the app (e.g. this tab is an old cached copy): keep the data as is and ask for a reload.
+  if (!["en", "sv"].includes(state.lang)) state.lang = browserLang(); // Chinese is no longer offered
   if ((state.schema || 0) > SCHEMA) JV.requireUpdate && JV.requireUpdate("local data schema " + state.schema);
   // A record written by newer code than this copy understands.
   const tooNew = it => !it.deleted && it.kind === "entry" && (it.data?.v || 0) > SCHEMA;
