@@ -40,9 +40,9 @@ window.JV = window.JV || {};
   let latest = null, bar = null;
 
   const STR = {
-    zh: { soft: v => `有新版本（${v}）。`, hard: "Waymark 更新了，这个版本需要刷新后才能继续使用。你的记录都还在。", reload: "刷新", later: "稍后" },
-    en: { soft: v => `A new version (${v}) is ready.`, hard: "Waymark has been updated. Reload to keep using it. Your records are safe.", reload: "Reload", later: "Later" },
-    sv: { soft: v => `En ny version (${v}) finns.`, hard: "Waymark har uppdaterats. Ladda om för att fortsätta. Dina anteckningar finns kvar.", reload: "Ladda om", later: "Senare" },
+    zh: { soft: v => `有新版本（${v}）。`, hard: "Wayrise 更新了，这个版本需要刷新后才能继续使用。你的记录都还在。", reload: "刷新", later: "稍后" },
+    en: { soft: v => `A new version (${v}) is ready.`, hard: "Wayrise has been updated. Reload to keep using it. Your records are safe.", reload: "Reload", later: "Later" },
+    sv: { soft: v => `En ny version (${v}) finns.`, hard: "Wayrise har uppdaterats. Ladda om för att fortsätta. Dina anteckningar finns kvar.", reload: "Ladda om", later: "Senare" },
   };
   const str = () => STR[JV.store?.state?.lang] || STR.zh;
 

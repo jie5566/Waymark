@@ -1,4 +1,6 @@
-# Waymark · 求职地图
+# Wayrise · 求职地图
+
+暂定名，原名 Waymark。代码里的存储键名（`waymark.v1` 等）、Worker（`waymark-ai`）、数据库和仓库名都保持不变，这样已有的记录和同步不受影响；正式定名后再统一处理。
 
 一个 Jvision 产品。版本见 `version.json`。
 

@@ -159,7 +159,7 @@ window.JV = window.JV || {};
     $("#bk-export").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(JV.store.exportJSON(), null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-      a.download = `waymark-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      a.download = `wayrise-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
     // AI usage, from the Worker's usage log.

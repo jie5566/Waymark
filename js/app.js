@@ -197,7 +197,7 @@
     const lines = st.entries.filter(e => e.type === "apply").map(e => [e.id, e.date.slice(0, 10), (e.createdAt || "").slice(0, 10), e.company, e.role, e.title, e.roleType, e.seniority,
       S.regionName(e.regionId), ...D.map(d => e.focus?.[d] ?? ""), (e.skills || []).join("; "), e.status, (e.edited || []).join(" "), e.ai?.model || "", e.source?.url || ""].map(q).join(","));
     const blob = new Blob(["\ufeff" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `waymark-jobs-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `wayrise-jobs-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
