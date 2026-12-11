@@ -37,10 +37,10 @@
     // the same ink marks the map uses; only today is blue
     const ink = "#1E2329", ic = d => `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${d}</svg>`;
     const items = [["apply", "legApply", ic(`<circle cx="6" cy="6" r="4" fill="${ink}"/>`)],
-      ["connect", "legConnect", ic(`<circle cx="6" cy="6" r="4.4" fill="none" stroke="${ink}" stroke-width="1.3"/><circle cx="6" cy="6" r="1.4" fill="${ink}"/>`)],
-      ["make", "legMake", ic(`<path d="M6 1.5 L10.5 10 L1.5 10Z" fill="${ink}"/>`)],
-      ["learn", "legLearn", ic(`<rect x="2.5" y="2.5" width="7" height="7" fill="${ink}"/>`)],
-      ["rest", "legRest", ic(`<circle cx="6" cy="6" r="4" fill="none" stroke="${ink}" stroke-width="1.3"/>`)]];
+      ["connect", "legConnect", ic(`<circle cx="2.8" cy="6" r="2.1" fill="${ink}"/><circle cx="9.2" cy="6" r="2.1" fill="none" stroke="${ink}" stroke-width="1.2"/><path d="M4.6 6H7.4" stroke="${ink}" stroke-width="1.2"/>`)],
+      ["make", "legMake", ic(`<rect x="2.5" y="2.5" width="7" height="7" fill="${ink}"/>`)],
+      ["learn", "legLearn", ic(`<path d="M5.4 10.2L1 8.6V2.4L5.4 4Z M6.6 10.2L11 8.6V2.4L6.6 4Z" fill="${ink}"/>`)],
+      ["rest", "legRest", ic(`<path d="M1.5 8.6H10.5" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/><circle cx="6" cy="4.6" r="1.6" fill="${ink}"/>`)]];
     $("#legend").innerHTML = items.map(([k, l, i]) => `<span>${i}${esc(t[l])} <b>${n(k)}</b></span>`).join("") + `<span>${ic('<circle cx="6" cy="6" r="4" fill="#2F7FBF"/>')}${esc(t.today)}</span>`;
     JV.renderMap($("#map"));
   }

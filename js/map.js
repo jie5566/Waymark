@@ -216,11 +216,16 @@ window.JV = window.JV || {};
   }
   function mark(type, x, y, a, col) {
     ctx.globalAlpha = a; ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath();
+    // Applied: a dot planted on the map
     if (type === "apply") { ctx.arc(x, y, 4.4, 0, 7); ctx.fill(); }
-    else if (type === "connect") { ctx.arc(x, y, 5.2, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 1.7, 0, 7); ctx.fill(); }
-    else if (type === "make") { ctx.moveTo(x, y - 5.8); ctx.lineTo(x + 5.2, y + 3.6); ctx.lineTo(x - 5.2, y + 3.6); ctx.closePath(); ctx.fill(); }
-    else if (type === "learn") { ctx.rect(x - 3.8, y - 3.8, 7.6, 7.6); ctx.fill(); }
-    else { ctx.arc(x, y, 4.4, 0, 7); ctx.stroke(); }
+    // Connected: you (filled) joined to someone new (open)
+    else if (type === "connect") { ctx.arc(x - 4.6, y, 2.6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x + 4.6, y, 2.6, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x + 2, y); ctx.stroke(); }
+    // Built: a block laid down, something that stays
+    else if (type === "make") { ctx.rect(x - 3.8, y - 3.8, 7.6, 7.6); ctx.fill(); }
+    // Studied: an open book
+    else if (type === "learn") { ctx.moveTo(x - .7, y + 4.4); ctx.lineTo(x - 6, y + 2.6); ctx.lineTo(x - 6, y - 4); ctx.lineTo(x - .7, y - 2.2); ctx.closePath(); ctx.moveTo(x + .7, y + 4.4); ctx.lineTo(x + 6, y + 2.6); ctx.lineTo(x + 6, y - 4); ctx.lineTo(x + .7, y - 2.2); ctx.closePath(); ctx.fill(); }
+    // Rested: a pause on level ground
+    else { ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.moveTo(x - 5, y + 2.6); ctx.lineTo(x + 5, y + 2.6); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - 2.4, 1.7, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
   }
   const isToday = e => new Date(e.date).toDateString() === new Date().toDateString();

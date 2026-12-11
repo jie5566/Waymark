@@ -34,7 +34,7 @@ worker/companies.js     Followed companies: detects the hiring system (Teamtailo
 
 Every direction is its own mountain, spread around the base camp. A ridge grows from its first week outward, one step per week, so its length is time; each week with records adds a rise as high as that week's records, and empty weeks stay as low saddles. The more kinds of records a direction holds, the broader its mountain. The land is shaded light rather than drawn with contour rings, fog covers everything not yet walked, and only today is blue.
 
-Zoom is semantic: the overview shows the mountains, their names and today; closer in, each week is one dot with its date; closer still, every record has its own mark (applied, people, made, learned, rest) and opens its card. Pinch or scroll to zoom, drag to move, double-tap to zoom in, or use the buttons. A record's place depends only on its direction, its week and its order in that week, so new records only add to the end of a ridge.
+Zoom is semantic: the overview shows the mountains, their names and today; closer in, each week is one dot with its date; closer still, every record has its own mark: applied (a dot), connected (two dots joined), built (a block), studied (an open book), rested (a dot over level ground) and opens its card. Pinch or scroll to zoom, drag to move, double-tap to zoom in, or use the buttons. A record's place depends only on its direction, its week and its order in that week, so new records only add to the end of a ridge.
 
 ## How data flows
 
