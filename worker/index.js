@@ -6,6 +6,7 @@ import { handleJobs, runDiscovery } from "./jobs.js";
 import { OWNER, logUsage, overLimit, usageSummary, deleteUsage } from "./usage.js";
 import { handleAuth, userFromRequest, deleteAccount } from "./auth.js";
 import { ensureItems } from "./items.js";
+import { handleWaitlist, listWaitlist } from "./waitlist.js";
 
 let cors = {};
 
@@ -115,14 +116,21 @@ export default {
   async fetch(req, env, ctx) {
   const GEMINI_KEY = env.GEMINI_API_KEY || "";
   const GEMINI_MODEL = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  // ALLOWED_ORIGIN may list several origins separated by commas (the app and the public site on its own domain).
+  const origins = (env.ALLOWED_ORIGIN || "https://jie5566.github.io").split(",").map(s => s.trim()).filter(Boolean);
+  const origin = req.headers.get("origin") || "";
   cors = {
-    "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "https://jie5566.github.io",
+    "Access-Control-Allow-Origin": origins.includes(origin) ? origin : origins[0],
+    "Vary": "Origin",
     "Access-Control-Allow-Headers": "content-type, authorization, x-waymark-token, x-waymark-client, x-waymark-api",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Expose-Headers": "x-waymark-api, x-waymark-min-client",
     "x-waymark-api": String(API_VERSION),
   };
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const path = new URL(req.url).pathname;
+  // The public site's waitlist: open to everyone and outside app version checks.
+  if (req.method === "POST" && path === "/waitlist") return handleWaitlist(path, req, env, ctx, json);
   // Too old to talk to: tell the app to reload instead of letting it write data in an old shape.
   const minClient = env.MIN_CLIENT || MIN_CLIENT;
   const client = req.headers.get("x-waymark-client") || "0.0.0";
@@ -131,7 +139,6 @@ export default {
       status: 426, headers: { ...cors, "x-waymark-min-client": minClient, "Content-Type": "application/json" } });
   }
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: cors });
-  const path = new URL(req.url).pathname;
   // Signing in is the only thing open without an account.
   if (path.startsWith("/auth/")) return handleAuth(path, req, env, json);
   // Everything else needs a signed-in user. The old access code (APP_TOKEN, if still set) counts as the owner,
@@ -151,6 +158,10 @@ export default {
   if (path === "/usage") {
     if (!env.DB) return json({ error: "no database bound" }, 503);
     return json(await usageSummary(env, userId));
+  }
+  if (path === "/waitlist/list") {
+    if (userId !== OWNER) return json({ error: "owner_only" }, 403);
+    return listWaitlist(env, json);
   }
   if (path === "/account/delete") return handleDeleteAll(req, env, user);
   if (!GEMINI_KEY) return json({ error: "GEMINI_API_KEY is not set" }, 500);

@@ -27,6 +27,8 @@ worker/auth.js          Accounts: email codes, sessions, delete account
 worker/items.js         The synced records table, one set of rows per user
 worker/usage.js         AI usage log (tokens per call) and daily limits
 worker/jobs.js          Daily job discovery: fetch, AI analysis, scoring (see worker/README.md)
+site/index.html         Public website with the waitlist (self-contained: one file, its own styles and script)
+worker/waitlist.js      Waitlist sign-ups from the website, kept in D1; owner can list them
 worker/companies.js     Followed companies: detects the hiring system (Teamtailor / Greenhouse / Lever / Ashby) and reads their jobs
 ```
 
@@ -50,6 +52,12 @@ The Worker is deployed by Cloudflare on every push to `main`; see `worker/README
 **Accounts:** sign in with a code sent by email. Without signing in the app still works: records stay on this device and the companion uses simple mode (keyword rules and fixed follow-up questions). Signing in turns on the AI companion and cloud sync. When the AI can't be reached or the day's allowance is used up, the app also switches to simple mode and still saves the record.
 
 Settings → AI usage shows today's and this month's calls and tokens.
+
+## Website and waitlist
+
+`site/index.html` is the public page: the slogan "The way rises as you walk.", a short animated map where the fog clears as steps appear, and a waitlist form (English and Swedish, chosen from the browser). It is served with the rest of the folder, at `/site/`.
+
+The form posts to the Worker's `POST /waitlist`, which stores the email address, page language, source and time in D1 (table `waitlist`, EU) and, when Resend is set up, sends one short "you're on the list" email. Add `?ref=linkedin` (or any word) to the link you share to see where sign-ups came from. The owner can read the list with `POST /waitlist/list` while signed in. If the site later moves to its own domain, add that origin to `ALLOWED_ORIGIN` (comma-separated).
 
 ## Run locally / publish
 

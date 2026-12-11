@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F2F4F7">
+<title>Wayrise · The way rises as you walk</title>
+<meta name="claude:search" content="Preview of the Wayrise landing page: a job-search companion that maps effort, not just outcomes. A soft shaded terrain with thin contour lines sits under drifting fog that clears where the pointer moves. Visitors can join a waitlist with their email. Landing page, coming-soon page, waitlist signup.">
+<meta name="description" content="Wayrise is a job-search companion that maps your effort, not just your outcomes. Join the waitlist.">
+<meta property="og:title" content="Wayrise · The way rises as you walk">
+<meta property="og:description" content="A job-search companion that maps your effort, not just your outcomes.">
+<meta property="og:image" content="../brand/app-icon-square-512.png">
+<link rel="icon" href="../brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="../brand/favicon.svg">
+<link rel="apple-touch-icon" href="../brand/app-icon-square-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,300;6..12,400;6..12,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F4F7; --surface:#FFFFFF; --ink:#1E2329; --muted:#5E6670; --line:#D5DAE1; --blue:#2F5D8C;
+  --font:"Nunito Sans",system-ui,sans-serif;
+  --pad:clamp(20px,5vw,64px);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none !important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top */
+.top{display:flex;align-items:center;justify-content:space-between;padding:22px var(--pad);position:relative;z-index:2}
+.lockup{height:26px;width:auto;display:block}
+.lang{display:flex;gap:2px;border:1px solid var(--line);border-radius:18px;padding:2px}
+.lang button{width:40px;height:30px;border:none;border-radius:15px;background:transparent;font-size:12px;cursor:pointer;color:var(--muted)}
+.lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* hero */
+.hero{position:relative;min-height:min(760px,calc(100vh - 74px));display:grid;align-items:center}
+.hero-text{position:relative;z-index:1;padding:40px var(--pad) 48px;max-width:620px}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 18px}
+h1{margin:0;font-weight:300;font-size:clamp(40px,6.4vw,76px);line-height:1.04;letter-spacing:-.015em}
+h1 .end{white-space:nowrap}
+.dot{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:var(--blue);vertical-align:.04em;margin-left:.06em}
+.lead{margin:26px 0 0;font-size:clamp(17px,1.6vw,19px);color:var(--muted);max-width:500px}
+.map{position:absolute;inset:0;touch-action:pan-y}
+.map canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.hint{position:absolute;right:var(--pad);bottom:24px;font-size:12px;letter-spacing:.06em;color:var(--muted);transition:opacity .8s;pointer-events:none}
+.hint.gone{opacity:0}
+.hero-text{pointer-events:none}.hero-text .join,.hero-text a{pointer-events:auto}
+
+/* form */
+.join{margin-top:34px;max-width:470px}
+.join label.title{display:block;font-size:14px;font-weight:600;margin-bottom:10px}
+.row{display:flex;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:5px}
+.row:focus-within{border-color:#9FB2C7}
+.row input{flex:1;min-width:0;border:none;background:transparent;padding:10px 14px;font-size:16px;outline:none}
+.row button{border:none;background:var(--ink);color:#fff;border-radius:22px;padding:10px 20px;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
+.row button:hover{background:#000}
+.row button[disabled]{opacity:.55;cursor:default}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.note{margin:10px 2px 0;font-size:13px;color:var(--muted)}
+.msg{margin:12px 2px 0;font-size:14px;min-height:1.4em}
+.msg.err{color:#9A3B12}
+.done{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.done .ring{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(47,93,140,.45);display:grid;place-items:center;margin-top:2px}
+.done .ring::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.done p{margin:0}
+
+/* sections */
+section.points{padding:88px var(--pad) 40px;border-top:1px solid var(--line)}
+.points h2{margin:0 0 44px;font-weight:300;font-size:clamp(26px,3.2vw,38px);line-height:1.2;max-width:640px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.pt h3{margin:16px 0 8px;font-size:18px;font-weight:600}
+.pt p{margin:0;color:var(--muted)}
+.pt{border-top:1px solid var(--ink);padding-top:6px}
+
+.close{padding:96px var(--pad) 110px;text-align:center}
+.close p.big{margin:0 auto;font-weight:300;font-size:clamp(28px,4vw,46px);line-height:1.15;max-width:760px}
+.close .btn{display:inline-block;margin-top:30px;border:1px solid var(--ink);border-radius:24px;padding:11px 24px;text-decoration:none;font-weight:600;font-size:15px}
+.close .btn:hover{background:var(--ink);color:#fff}
+
+footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:26px var(--pad) 36px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+footer p{margin:0;max-width:560px}
+
+@media (max-width:899px){
+  .hero{display:flex;flex-direction:column;min-height:0}
+  .hero-text{order:1}
+  .map{order:2}
+  .hint{left:var(--pad);right:auto;bottom:14px}
+  .hero-text{padding-top:24px;padding-bottom:8px}
+  .map{position:relative;inset:auto;height:min(90vw,420px);margin-top:-10px}
+  .grid{grid-template-columns:1fr;gap:44px}
+  section.points{padding-top:64px}
+}
+@media (max-width:420px){
+  .row{flex-direction:column;border-radius:20px}
+  .row button{width:100%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="./" aria-label="Wayrise">
+    <svg xmlns="http://www.w3.org/2000/svg" class="lockup" viewBox="7 12.00 417.80 74.96" aria-hidden="true"><defs><linearGradient id="fl" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="86" y2="0"><stop offset="0" stop-color="#1E2329" stop-opacity="0.08"/><stop offset="0.55" stop-color="#1E2329" stop-opacity="0.55"/><stop offset="1" stop-color="#1E2329" stop-opacity="1"/></linearGradient></defs><path d="M12,28 C17,50 23,72 31,72 C40,72 43,40 50,40 C57,40 60,72 69,72 C77,72 83,50 88,28" fill="none" stroke="url(#fl)" stroke-width="4" stroke-linecap="round"/><circle cx="88" cy="28" r="11" fill="none" stroke="#2F5D8C" stroke-width="1.5" opacity="0.5"/><circle cx="88" cy="28" r="6" fill="#2F5D8C"/><text x="120" y="72" font-family="Nunito Sans, sans-serif" font-size="72" font-weight="400" fill="#1E2329">wayrise</text></svg>
+  </a>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en">EN</button><button type="button" data-lang="sv">SV</button>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="map" aria-hidden="true">
+      <canvas id="map"></canvas>
+      <div class="hint" id="hint"></div>
+    </div>
+    <div class="hero-text">
+      <p class="eyebrow" data-t="eyebrow"></p>
+      <h1 id="slogan"></h1>
+      <p class="lead" data-t="lead"></p>
+
+      <div class="join" id="join">
+        <form id="form" novalidate>
+          <label class="title" for="email" data-t="joinTitle"></label>
+          <div class="row">
+            <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+            <button type="submit" id="submit" data-t="joinBtn"></button>
+          </div>
+          <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <p class="note" data-t="note"></p>
+          <p class="msg" id="msg" role="status" aria-live="polite"></p>
+        </form>
+        <div class="done" id="done" hidden><span class="ring" aria-hidden="true"></span><p data-t="done"></p></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="points" aria-labelledby="points-title">
+    <h2 id="points-title" data-t="pointsTitle"></h2>
+    <div class="grid">
+      <div class="pt">
+        <h3 data-t="p1t"></h3>
+        <p data-t="p1"></p>
+      </div>
+      <div class="pt">
+        <h3 data-t="p2t"></h3>
+        <p data-t="p2"></p>
+      </div>
+      <div class="pt">
+        <h3 data-t="p3t"></h3>
+        <p data-t="p3"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="close">
+    <p class="big" data-t="closeLine"></p>
+    <a class="btn" href="#join" id="to-join" data-t="joinBtn"></a>
+  </section>
+</main>
+
+<footer>
+  <p data-t="privacy"></p>
+  <p data-t="byline"></p>
+</footer>
+
+<script>
+// Where the waitlist is stored: the Wayrise Worker (same one the app uses). See worker/waitlist.js.
+const API = "https://waymark-ai.j-chen84-aca.workers.dev/waitlist";
+
+// Swedish text needs a native check before launch.
+const T = {
+  en: {
+    title: "Wayrise · The way rises as you walk",
+    eyebrow: "A job-search companion · coming soon",
+    slogan: ["The way rises", "as you walk"],
+    lead: "Wayrise maps your effort, not just your outcomes. Every application, every conversation, everything you build or learn, and every day you rest, clears a little more of the fog.",
+    joinTitle: "Join the waitlist",
+    placeholder: "you@email.com",
+    joinBtn: "Join the waitlist",
+    sending: "Joining…",
+    note: "One email when we open.",
+    done: "You're on the list. We'll write once, when the way opens.",
+    errEmail: "That doesn't look like an email address.",
+    errMany: "Too many tries from here. Please try again in an hour.",
+    errOther: "Something went wrong. Please try again in a moment.",
+    pointsTitle: "Made for the long middle of a job search, when the results are slow and the work is not.",
+    p1t: "Every move counts",
+    p1: "Five kinds of steps, and rest is one of them. A quiet day is part of the walk, not a gap in it.",
+    p2t: "Watch the fog clear",
+    p2: "Each direction you explore becomes its own mountain. Weeks of effort turn into ridges you can see from far away.",
+    p3t: "A companion, not a coach",
+    p3: "Paste a job link or say what you did. It fills in the log for you and asks one question at most.",
+    closeLine: "Not there yet? Look how far you've come.",
+    privacy: "We keep only your email address, stored in the EU, to tell you when Wayrise opens. Reply to that email at any time and we'll remove it.",
+    byline: "Wayrise is a Jvision product.",
+    hint: "Move across the mountains to clear the fog",
+    hintTouch: "Swipe across the mountains to clear the fog",
+  },
+  sv: {
+    title: "Wayrise · Vägen växer medan du går",
+    eyebrow: "Ett stöd i jobbsökandet · kommer snart",
+    slogan: ["Vägen växer", "medan du går"],
+    lead: "Wayrise visar allt du gör, inte bara resultaten. Varje ansökan, varje samtal, allt du bygger eller lär dig, och varje dag du vilar, skingrar lite mer av dimman.",
+    joinTitle: "Skriv upp dig på väntelistan",
+    placeholder: "du@mejl.se",
+    joinBtn: "Skriv upp mig",
+    sending: "Skickar…",
+    note: "Ett mejl när vi öppnar.",
+    done: "Du står på listan. Vi hör av oss en gång, när vägen öppnar.",
+    errEmail: "Det där ser inte ut som en mejladress.",
+    errMany: "För många försök härifrån. Försök igen om en timme.",
+    errOther: "Något gick fel. Försök igen om en stund.",
+    pointsTitle: "Gjort för den långa mitten av ett jobbsökande, när svaren dröjer men arbetet inte gör det.",
+    p1t: "Varje steg räknas",
+    p1: "Fem sorters steg, och vila är ett av dem. En lugn dag är en del av vandringen, inte ett hål i den.",
+    p2t: "Se dimman lätta",
+    p2: "Varje riktning du utforskar blir ett eget berg. Veckor av arbete blir bergskammar som syns på långt håll.",
+    p3t: "En följeslagare, inte en coach",
+    p3: "Klistra in en jobblänk eller berätta vad du gjort. Den fyller i loggen åt dig och ställer högst en fråga.",
+    closeLine: "Inte framme än? Se hur långt du har kommit.",
+    privacy: "Vi sparar bara din mejladress, inom EU, för att berätta när Wayrise öppnar. Svara på det mejlet när du vill så tar vi bort den.",
+    byline: "Wayrise är en produkt från Jvision.",
+    hint: "Dra över bergen så lättar dimman",
+    hintTouch: "Svep över bergen så lättar dimman",
+  },
+};
+
+
+let lang = (navigator.language || "en").toLowerCase().startsWith("sv") ? "sv" : "en";
+try { const saved = localStorage.getItem("wayrise.site.lang"); if (saved === "sv" || saved === "en") lang = saved; } catch {}
+
+function render() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.title = t.title;
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t[el.dataset.t]; });
+  const [a, b] = t.slogan, words = b.split(" "), last = words.pop();
+  document.getElementById("slogan").innerHTML = `${a}<br>${words.join(" ")} <span class="end">${last}<span class="dot" aria-hidden="true"></span></span>`;
+  document.getElementById("email").placeholder = t.placeholder;
+  document.getElementById("hint").textContent = matchMedia("(hover: none)").matches ? t.hintTouch : t.hint;
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  if (window.mapRedraw) window.mapRedraw();
+}
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => {
+  lang = b.dataset.lang; try { localStorage.setItem("wayrise.site.lang", lang); } catch {}
+  render();
+}));
+
+// ---------- waitlist ----------
+const form = document.getElementById("form"), msg = document.getElementById("msg"), btn = document.getElementById("submit");
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const t = T[lang], email = form.email.value.trim();
+  msg.className = "msg"; msg.textContent = "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.className = "msg err"; msg.textContent = t.errEmail; form.email.focus(); return; }
+  btn.disabled = true; btn.textContent = t.sending;
+  const source = new URLSearchParams(location.search).get("ref") || "site";
+  try {
+    const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, lang, source, website: form.website.value }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      form.hidden = true; document.getElementById("done").hidden = false;
+      return;
+    }
+    msg.className = "msg err";
+    msg.textContent = data.error === "bad_email" ? t.errEmail : data.error === "too_many" ? t.errMany : t.errOther;
+  } catch {
+    msg.className = "msg err"; msg.textContent = t.errOther;
+  }
+  btn.disabled = false; btn.textContent = t.joinBtn;
+});
+document.getElementById("to-join").addEventListener("click", e => {
+  e.preventDefault();
+  document.getElementById("join").scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => { const i = document.getElementById("email"); if (!form.hidden) i.focus({ preventScroll: true }); }, 450);
+});
+
+// ---------- the hero: layered mountains under fog; the fog parts where you move ----------
+(function () {
+  const canvas = document.getElementById("map"), ctx = canvas.getContext("2d");
+  const hint = document.getElementById("hint");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const BG = [242, 244, 247], CELL = 6;
+  let w = 0, h = 0, dpr = 1, gw = 0, gh = 0, F = null, base = null, land = null, fogImg = null, tile = null, tctx = null;
+  let wide = true, touched = false, last = null, t0 = performance.now();
+
+  // smooth 1D and 2D value noise
+  const rnd = (i, s = 0) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const sm = t => t * t * (3 - 2 * t);
+  const n1 = (x, s) => { const i = Math.floor(x), f = x - i; return rnd(i, s) + (rnd(i + 1, s) - rnd(i, s)) * sm(f); };
+  const fbm1 = (x, s) => { let v = 0, a = .5, f = 1; for (let o = 0; o < 5; o++) { v += a * n1(x * f, s + o * 7); a *= .5; f *= 2.03; } return v; };
+  const h2 = (i, j) => { const x = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j);
+    const a = h2(i, j), b = h2(i + 1, j), c = h2(i, j + 1), d = h2(i + 1, j + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; };
+  // gradient noise (no grid look), used for the land's relief
+  const gr = (i, j) => { const a = h2(i, j) * 6.2832; return [Math.cos(a), Math.sin(a)]; };
+  const g2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+    const d = (a, b, c) => { const g = gr(a, b); return g[0] * (fx - (a - i)) + g[1] * (fy - (b - j)); };
+    const n00 = d(i, j), n10 = d(i + 1, j), n01 = d(i, j + 1), n11 = d(i + 1, j + 1);
+    return .5 + .7 * (n00 + (n10 - n00) * u + (n01 - n00) * v + (n00 - n10 - n01 + n11) * u * v); };
+  const fbm2 = (x, y) => n2(x, y) * .55 + n2(x * 2.1 + 5, y * 2.1) * .3 + n2(x * 4.3, y * 4.3 + 9) * .15;
+
+  // Direction C: soft relief seen from above, lit from the top left, with thin contour lines,
+  // like the app's map. The ridges climb toward the upper right: the way rises.
+  function paintLand() {
+    const C = 1, lw = Math.ceil(w / C) + 1, lh = Math.ceil(h / C) + 1;
+    let Hm = new Float32Array(lw * lh);
+    const S = Math.min(w, h), ridges = wide
+      ? [[[.48, .98, 1], [.64, .64], [.80, .40], [.97, .14]], [[.64, 1.04, .7], [.80, .86], [1.03, .62]], [[.53, .36, .6], [.63, .21], [.74, .06]]]
+      : [[[.0, .98, 1], [.35, .66], [.70, .40], [1.0, .14]], [[.30, 1.06, .7], [.65, .86], [1.05, .66]], [[.05, .40, .6], [.25, .22], [.45, .05]]];
+    const add = (cx, cy, sg, a) => {
+      const r = Math.ceil(2.4 * sg / C), x0 = cx / C, y0 = cy / C, inv = 1 / (2 * (sg / C) ** 2);
+      for (let j = Math.max(0, Math.floor(y0 - r)); j <= Math.min(lh - 1, y0 + r); j++) {
+        const dy = (j - y0) ** 2, row = j * lw;
+        for (let i = Math.max(0, Math.floor(x0 - r)); i <= Math.min(lw - 1, x0 + r); i++) Hm[row + i] += a * Math.exp(-((i - x0) ** 2 + dy) * inv);
+      }
+    };
+    ridges.forEach(pts => {
+      const amp = pts[0][2];
+      for (let k = 0; k < pts.length - 1; k++) for (let u = 0; u < 1; u += 1 / 14) {
+        const along = (k + u) / (pts.length - 1);
+        add((pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u) * w, (pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u) * h, S * .11, amp * (.35 + .65 * along));
+      }
+    });
+    // gentle unevenness so the hills are not perfectly regular
+    for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) { const x = i * C / S, y = j * C / S; Hm[j * lw + i] *= .78 + .4 * fbm2(x * 1.6 + 2, y * 1.6); }
+    // smooth (three box blurs ~ a gaussian)
+    const tmp = new Float32Array(Hm.length), R = Math.max(2, Math.round(5 / C));
+    for (let pass = 0; pass < 3; pass++) {
+      for (let j = 0; j < lh; j++) { let acc = 0; const row = j * lw;
+        for (let i = -R; i < lw; i++) { if (i + R < lw) acc += Hm[row + Math.min(lw - 1, i + R)]; if (i - R - 1 >= 0) acc -= Hm[row + i - R - 1]; if (i >= 0) tmp[row + i] = acc / (Math.min(lw - 1, i + R) - Math.max(0, i - R) + 1); } }
+      for (let i = 0; i < lw; i++) { let acc = 0;
+        for (let j = -R; j < lh; j++) { if (j + R < lh) acc += tmp[Math.min(lh - 1, j + R) * lw + i]; if (j - R - 1 >= 0) acc -= tmp[(j - R - 1) * lw + i]; if (j >= 0) Hm[j * lw + i] = acc / (Math.min(lh - 1, j + R) - Math.max(0, j - R) + 1); } }
+    }
+    let mx = 0; for (const v of Hm) mx = Math.max(mx, v);
+    const img = new ImageData(lw, lh), d = img.data, LOW = [226, 232, 238], HIGH = [252, 253, 254], SHADE = [180, 194, 208], STEPS = 14;
+    const Z = 1.1 * S / C; // vertical exaggeration
+    for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) {
+      const q = j * lw + i, e = Hm[q] / mx;
+      const ex = (Hm[q + 1] - Hm[q - 1]) / mx, ey = (Hm[q + lw] - Hm[q - lw]) / mx;
+      const gx = ex * Z * .5, gy = ey * Z * .5, nl = Math.hypot(gx, gy, 1);
+      const lit = Math.max(-1, Math.min(1, (((gx + gy) * .56 + .61) / nl - .61) * 1.35)); // light from the top left
+      // contour lines: distance to the nearest level, in pixels
+      const lv = e * STEPS, gl = Math.hypot(ex, ey) * STEPS * .5 + 1e-6, dist = Math.abs(lv - Math.round(lv)) / gl * C;
+      const line = lv > .6 ? Math.max(0, 1 - dist / .85) * .3 : 0;
+      const fx = Math.min(1, (i / lw - (wide ? .36 : 0)) / .14, (1 - i / lw) / .05), fy = Math.min(1, j / lh / .1, (1 - j / lh) / .12), fade = Math.max(0, Math.min(fx, fy));
+      for (let c = 0; c < 3; c++) {
+        let v = LOW[c] + (HIGH[c] - LOW[c]) * Math.min(1, e * 1.15);
+        v = lit > 0 ? v + (255 - v) * lit : v + (SHADE[c] - v) * -lit;
+        v += ([30, 35, 41][c] - v) * line;
+        d[q * 4 + c] = BG[c] + (v - BG[c]) * fade;
+      }
+      d[q * 4 + 3] = 255;
+    }
+    for (let q = 0; q < lw * lh; q++) if (!d[q * 4 + 3]) { d[q * 4] = BG[0]; d[q * 4 + 1] = BG[1]; d[q * 4 + 2] = BG[2]; d[q * 4 + 3] = 255; }
+    const t = document.createElement("canvas"); t.width = lw; t.height = lh; t.getContext("2d").putImageData(img, 0, 0);
+    land = document.createElement("canvas"); land.width = w * dpr; land.height = h * dpr;
+    const c = land.getContext("2d"); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.drawImage(t, 0, 0, lw * C * dpr, lh * C * dpr);
+  }
+
+  // how thick the fog wants to be at each place: dense behind the text, thinner over the mountains
+  function fogBase(i, j) { return .97; }
+
+  function resize() {
+    const b = canvas.getBoundingClientRect();
+    w = b.width; h = b.height; dpr = Math.min(2, devicePixelRatio || 1); wide = w >= 900 && innerWidth >= 900;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    gw = Math.ceil(w / CELL) + 1; gh = Math.ceil(h / CELL) + 1;
+    const old = F, ow = old ? Math.round(old.length / (old.gh || 1)) : 0;
+    F = new Float32Array(gw * gh); base = new Float32Array(gw * gh);
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { base[j * gw + i] = fogBase(i, j); F[j * gw + i] = base[j * gw + i]; }
+    tile = document.createElement("canvas"); tile.width = gw; tile.height = gh; tctx = tile.getContext("2d");
+    fogImg = tctx.createImageData(gw, gh);
+    paintLand(); draw(performance.now());
+  }
+
+  // The fog is moved by a soft "breath" that follows the pointer: K is how much fog is pushed away
+  // at each place. It grows gently around the pointer, spreads a little and fades when the pointer
+  // moves on, so the fog thins and closes again in one smooth motion, never in hard strokes.
+  let K = null, P = null, target = null;
+  function breathe() {
+    if (!K || K.length !== F.length) K = new Float32Array(F.length);
+    if (target) {
+      P = P ? { x: P.x + (target.x - P.x) * .12, y: P.y + (target.y - P.y) * .12 } : { ...target };
+      const R = Math.min(w, h) * (wide ? .17 : .24) / CELL, x = P.x / CELL, y = P.y / CELL, inv = 1 / (2 * (R * .5) ** 2);
+      for (let j = Math.max(0, Math.floor(y - R * 1.4)); j <= Math.min(gh - 1, Math.ceil(y + R * 1.4)); j++)
+        for (let i = Math.max(0, Math.floor(x - R * 1.4)); i <= Math.min(gw - 1, Math.ceil(x + R * 1.4)); i++) {
+          const q = j * gw + i, b = Math.exp(-((i - x) ** 2 + (j - y) ** 2) * inv);
+          if (b > K[q]) K[q] += (b - K[q]) * .1;
+        }
+    }
+    for (let q = 0; q < K.length; q++) {
+      K[q] *= .991; // the fog drifts back
+      F[q] += (base[q] * (1 - .96 * K[q]) - F[q]) * .05;
+    }
+  }
+
+  function draw(now) {
+    const t = reduce ? 0 : (now - t0) / 1000, d = fogImg.data;
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+      const q = j * gw + i;
+      // clouds drifting slowly to the right: where they thin out, the mountains show faintly through
+      const m = fbm2(i * .018 - t * .022, j * .026 + t * .005) * .75 + n2(i * .05 - t * .04, j * .06 - t * .01) * .25;
+      const thin = Math.max(0, Math.min(1, (m - .5) / .3)), sm = thin * thin * (3 - 2 * thin);
+      const a = Math.max(0, Math.min(1, F[q] * (1 - .3 * sm)));
+      d[q * 4] = BG[0]; d[q * 4 + 1] = BG[1]; d[q * 4 + 2] = BG[2]; d[q * 4 + 3] = a * 255;
+    }
+    tctx.putImageData(fogImg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(land, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(tile, 0, 0, gw * CELL * dpr, gh * CELL * dpr);
+  }
+
+  function loop(now) {
+    breathe();
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+
+  canvas.addEventListener("pointermove", e => {
+    const b = canvas.getBoundingClientRect();
+    target = { x: e.clientX - b.left, y: e.clientY - b.top };
+    if (!touched) { touched = true; setTimeout(() => hint.classList.add("gone"), 900); }
+  });
+  canvas.addEventListener("pointerleave", () => { target = null; });
+  canvas.addEventListener("pointerup", e => { if (e.pointerType === "touch") target = null; });
+  canvas.addEventListener("pointercancel", () => { target = null; });
+
+  addEventListener("resize", () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 120); });
+  resize();
+  const io = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    io.disconnect();
+    requestAnimationFrame(loop);
+  }, { threshold: .3 });
+  io.observe(canvas);
+})();
+
+
+render();
+</script>
+</body>
+</html>
