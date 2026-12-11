@@ -161,6 +161,10 @@ body[data-view="skills"] .view-skills{display:flex}
 details summary{cursor:pointer;font-size:13px;color:var(--blue)}
 .set-sec{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
 .set-sec .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.wl-list{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.wl-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-top:1px solid var(--line);font-size:13px}
+.wl-list li:first-child{border-top:none}
+.wl-email{overflow-wrap:anywhere}
 .file-btn{display:inline-flex;align-items:center;cursor:pointer}
 .btn[disabled]{opacity:.45;cursor:default}
 

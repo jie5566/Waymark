@@ -165,6 +165,35 @@ window.JV = window.JV || {};
     });
   }
 
+  // ---------- settings: the waiting list (owner only) ----------
+  // Everyone who joined from the public site, newest first, with a CSV export and a copy-all button.
+  function renderWaitlist(root, people) {
+    const t = JV.t(), day = iso => new Date(iso).toLocaleDateString();
+    const week = people.filter(p => Date.now() - Date.parse(p.joined) < 7 * 864e5).length;
+    root.innerHTML = `
+      <h3>${esc(t.wlTitle)}</h3>
+      <p class="muted small">${esc(t.wlCount(people.length, week))}</p>
+      ${people.length ? `
+      <ul class="wl-list">${people.map(p => `<li><span class="wl-email">${esc(p.email)}</span><span class="muted small">${esc(day(p.joined))} · ${esc((p.lang || "").toUpperCase())}${p.source && p.source !== "site" ? " · " + esc(p.source) : ""}</span></li>`).join("")}</ul>
+      <div class="row">
+        <button class="btn" id="wl-csv">${esc(t.wlExport)}</button>
+        <button class="btn" id="wl-copy">${esc(t.wlCopy)}</button>
+      </div>
+      <p class="muted small" id="wl-msg" role="status"></p>` : `<p class="muted small">${esc(t.wlEmpty)}</p>`}`;
+    root.querySelector("#wl-csv")?.addEventListener("click", () => {
+      const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = ["email,language,source,joined", ...people.map(p => [p.email, p.lang, p.source, p.joined].map(q).join(","))].join("\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = `wayrise-waitlist-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    root.querySelector("#wl-copy")?.addEventListener("click", async () => {
+      const m = root.querySelector("#wl-msg");
+      try { await navigator.clipboard.writeText(people.map(p => p.email).join(", ")); m.textContent = t.wlCopied(people.length); }
+      catch { m.textContent = t.wlCopyFailed; }
+    });
+  }
+
   JV.openSettings = function () {
     const t = JV.t(), st = JV.store.state, has = JV.hasCloud();
     open(`
@@ -172,6 +201,10 @@ window.JV = window.JV || {};
         <header class="drawer-head"><h2>${esc(t.settings)}</h2><button type="button" class="icon-btn" data-close aria-label="${esc(t.close)}">×</button></header>
         <section class="set-sec" id="set-account"></section>
         <section class="set-sec" id="set-jobs"></section>
+        ${JV.isOwner() && JV.syncEnabled && JV.syncEnabled() ? `<section class="set-sec" id="set-waitlist">
+          <h3>${esc(t.wlTitle)}</h3>
+          <p class="muted small" id="wl-msg" role="status">${esc(t.usageLoading)}</p>
+        </section>` : ""}
         <section class="set-sec">
           <h3>${esc(t.backupTitle)}</h3>
           <p class="muted small">${esc(t.backupLead(st.entries.length))}</p>
@@ -207,6 +240,10 @@ window.JV = window.JV || {};
       a.download = `wayrise-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
+    // Waiting list from the public site (owner only).
+    const wl = $("#set-waitlist");
+    if (wl) post("/waitlist/list").then(d => renderWaitlist(wl, d.people || []))
+      .catch(() => { const m = $("#wl-msg"); if (m) m.textContent = t.wlFailed; });
     // AI usage, from the Worker's usage log.
     if (JV.syncEnabled && JV.syncEnabled()) post("/usage").then(u => {
       const n = v => Number(v || 0).toLocaleString(), el = $("#usage-msg"); if (!el) return;
