@@ -34,11 +34,14 @@
     const t = JV.t(), all = st.entries, n = k => all.filter(e => e.type === k).length;
     $("#map-sub").textContent = t.mapSub(S.weekNumber(), st.regions.length);
     renderProposal();
-    const items = [["apply", "legApply", '<svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="#2F5D8C"/></svg>'],
-      ["connect", "legConnect", '<svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="#B4561A" stroke-width="1.6"/></svg>'],
-      ["make", "legMake", '<svg width="10" height="10" aria-hidden="true"><rect x="1" y="1" width="8" height="8" rx="1" fill="#6B4FA8"/></svg>'],
-      ["learn", "legLearn", '<svg width="12" height="12" aria-hidden="true"><path d="M6 1 L11 10 L1 10 Z" fill="none" stroke="#2C7A6B" stroke-width="1.5"/></svg>']];
-    $("#legend").innerHTML = items.map(([k, l, ic]) => `<span>${ic}${esc(t[l])} <b>${n(k)}</b></span>`).join("");
+    // the same ink marks the map uses; only today is blue
+    const ink = "#1E2329", ic = d => `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${d}</svg>`;
+    const items = [["apply", "legApply", ic(`<circle cx="6" cy="6" r="4" fill="${ink}"/>`)],
+      ["connect", "legConnect", ic(`<circle cx="6" cy="6" r="4.4" fill="none" stroke="${ink}" stroke-width="1.3"/><circle cx="6" cy="6" r="1.4" fill="${ink}"/>`)],
+      ["make", "legMake", ic(`<path d="M6 1.5 L10.5 10 L1.5 10Z" fill="${ink}"/>`)],
+      ["learn", "legLearn", ic(`<rect x="2.5" y="2.5" width="7" height="7" fill="${ink}"/>`)],
+      ["rest", "legRest", ic(`<circle cx="6" cy="6" r="4" fill="none" stroke="${ink}" stroke-width="1.3"/>`)]];
+    $("#legend").innerHTML = items.map(([k, l, i]) => `<span>${i}${esc(t[l])} <b>${n(k)}</b></span>`).join("") + `<span>${ic('<circle cx="6" cy="6" r="4" fill="#2F7FBF"/>')}${esc(t.today)}</span>`;
     JV.renderMap($("#map"));
   }
 

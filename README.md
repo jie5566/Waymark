@@ -18,7 +18,7 @@ scripts/release.sh      Bumps the version numbers for a release
 js/i18n.js              Interface text in English and Swedish (Swedish needs a native check before launch)
 js/store.js             Data: stored in this browser first, synced to Cloudflare D1 (EU) when signed in
 js/auth.js              Sign-in with a code sent by email; works without an account on one device
-js/map.js               Generated terrain, fog, the base camp and the directions on the map
+js/map.js               The map: soft terrain on a canvas, fog, the base camp, one mountain per direction, pinch/scroll zoom
 js/ai.js                Calls the Worker; falls back to simple built-in replies when the AI is unavailable
 js/app.js               Conversation, draft cards, direction suggestions, weekly review, your directions
 js/jobs.js              Today's jobs: a few matching roles a day from Platsbanken; "I applied" goes straight into the log
@@ -29,6 +29,12 @@ worker/usage.js         AI usage log (tokens per call) and daily limits
 worker/jobs.js          Daily job discovery: fetch, AI analysis, scoring (see worker/README.md)
 worker/companies.js     Followed companies: detects the hiring system (Teamtailor / Greenhouse / Lever / Ashby) and reads their jobs
 ```
+
+## The map
+
+Every direction is its own mountain, spread around the base camp. A ridge grows from its first week outward, one step per week, so its length is time; each week with records adds a rise as high as that week's records, and empty weeks stay as low saddles. The more kinds of records a direction holds, the broader its mountain. The land is shaded light rather than drawn with contour rings, fog covers everything not yet walked, and only today is blue.
+
+Zoom is semantic: the overview shows the mountains, their names and today; closer in, each week is one dot with its date; closer still, every record has its own mark (applied, people, made, learned, rest) and opens its card. Pinch or scroll to zoom, drag to move, double-tap to zoom in, or use the buttons. A record's place depends only on its direction, its week and its order in that week, so new records only add to the end of a ridge.
 
 ## How data flows
 
@@ -96,7 +102,6 @@ Note: versions before 0.2.0 don't have this code and don't send a version; the W
 
 ## Possible next steps
 
-- Map icons that are easier to tell apart, with rest in the legend
 - Each direction generates its own skill dimensions from its job posts
 - Story threads: link records about the same company or person
 - Job discovery as an optional module for every user
