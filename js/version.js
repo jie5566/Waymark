@@ -18,7 +18,7 @@
 //      the blocking screen asks for a reload instead of silently dropping fields.
 window.JV = window.JV || {};
 (function () {
-  JV.APP_VERSION = "0.2.0";
+  JV.APP_VERSION = "0.3.0";
   JV.DATA_SCHEMA = 2;
   JV.API_VERSION = 1;
 

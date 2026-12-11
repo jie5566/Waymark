@@ -4,6 +4,7 @@
 // applications, and scores them against the profile of the jobs you have applied for.
 // The app asks POST /jobs for today's few picks; "applied" turns a pick into a normal journal entry.
 
+import { ensureItems } from "./items.js";
 import { detectCompany, fetchCompany, keepCompanyJob, companyName } from "./companies.js";
 import { SYSTEM, logUsageMany } from "./usage.js";
 
@@ -169,7 +170,8 @@ function cleanProfile(p) {
 // Your profile = the average focus of the jobs you have applied for (from synced entries).
 async function myProfile(db) {
   try {
-    const { results } = await db.prepare("SELECT data FROM items WHERE kind = 'entry' AND deleted = 0 ORDER BY updated_at DESC LIMIT 300").all();
+    await ensureItems(db);
+    const { results } = await db.prepare("SELECT data FROM items WHERE user_id = 'owner' AND kind = 'entry' AND deleted = 0 ORDER BY updated_at DESC LIMIT 300").all();
     const jobs = results.map(r => { try { return JSON.parse(r.data); } catch { return null; } }).filter(e => e && e.type === "apply" && e.focus);
     if (jobs.length < 3) return null;
     return Object.fromEntries(DIMS.map(d => [d, jobs.reduce((s, e) => s + (Number(e.focus[d]) || 0), 0) / jobs.length]));
