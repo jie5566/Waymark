@@ -17,3 +17,5 @@ crons = ["17 5 * * *"]
 # Sender for sign-in codes and waitlist emails (wayri.se is verified in Resend; replies land in the hello@wayri.se iCloud inbox).
 [vars]
 MAIL_FROM = "Wayrise <hello@wayri.se>"
+# Where replies to Wayrise emails go (the hello@wayri.se iCloud inbox). OWNER_EMAIL stays the owner login.
+REPLY_TO = "hello@wayri.se"

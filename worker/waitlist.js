@@ -1,4 +1,4 @@
-// Wayrise · waitlist for the public site (site/index.html).
+// Wayrise · waitlist for the public site (index.html at the repo root, https://wayri.se).
 //
 //   POST /waitlist        {email, lang, source, website}  -> {ok: true}   open, no account needed
 //   POST /waitlist/list                                    -> {count, people: [...]}   owner only (routed in index.js)
@@ -7,7 +7,7 @@
 // in the same EU D1 database as everything else. "website" is a hidden field people never see:
 // if it is filled in, a bot sent the form and the request is quietly accepted and ignored.
 // The answer is the same whether or not the address was already on the list, so the form can't be
-// used to find out who signed up. To be removed, people reply to the welcome email (it goes to OWNER_EMAIL).
+// used to find out who signed up. To be removed, people reply to the welcome email (replies go to REPLY_TO, else OWNER_EMAIL).
 //
 // When RESEND_API_KEY is set, a new sign-up gets one short "you're on the list" email
 // (sender: WAITLIST_FROM, else MAIL_FROM; the domain must be verified in Resend), and is added to
@@ -51,7 +51,7 @@ async function sendWelcome(env, email, lang) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [email], subject: m.subject, text: m.text, ...(env.OWNER_EMAIL ? { reply_to: env.OWNER_EMAIL } : {}) }),
+      body: JSON.stringify({ from, to: [email], subject: m.subject, text: m.text, ...((env.REPLY_TO || env.OWNER_EMAIL) ? { reply_to: env.REPLY_TO || env.OWNER_EMAIL } : {}) }),
     });
     if (!res.ok) console.log("waitlist mail error", res.status, (await res.text()).slice(0, 300));
   } catch (e) {
