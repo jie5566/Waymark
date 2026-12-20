@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F2F4F7">
+<title>About · Wayrise</title>
+<meta name="description" content="Why Wayrise exists: a job search is more than one cell that says yes or no.">
+<link rel="canonical" href="https://wayri.se/about.html">
+<link rel="icon" href="brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
+<link rel="apple-touch-icon" href="brand/app-icon-square-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600&display=swap" rel="stylesheet">
+<style>
+/* Tokens from the Wayrise design system (project/tokens.json). */
+:root{
+  --mist:#F2F4F7; --ink:#1E2329; --muted:#5E6670; --line:#D5DAE1; --route-blue:#2F5D8C;
+  --font:"Nunito Sans","Noto Sans SC","PingFang SC",system-ui,sans-serif;
+  --gutter:28px; --measure:560px; --tap-min:44px;
+  --pad:max(var(--gutter),min(6vw,64px));
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--mist);color:var(--ink);font-family:var(--font);font-size:15px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--route-blue);outline-offset:2px;border-radius:8px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:24px var(--pad)}
+.top a{display:flex;align-items:center;min-height:var(--tap-min)}
+.lockup{height:24px;width:auto;display:block}
+.lang{font-size:13px;line-height:20px;color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--tap-min)}
+main{padding:40px var(--pad) 0;max-width:calc(var(--measure) + 2 * var(--pad))}
+article + article{margin-top:96px;padding-top:48px;border-top:1px solid var(--line)}
+h1{margin:0;font-weight:400;font-size:32px;line-height:40px;letter-spacing:.2px}
+.date{margin:8px 0 0;font-size:13px;line-height:20px;color:var(--muted)}
+h2{margin:40px 0 8px;font-weight:400;font-size:20px;line-height:28px}
+p{margin:0 0 20px}
+.story{margin-top:40px;font-size:17px;line-height:28px}
+.lede{font-size:20px;line-height:30px}
+.sign{margin-top:40px;color:var(--muted)}
+.next{display:inline-flex;align-items:center;min-height:var(--tap-min);margin-top:8px;color:var(--route-blue);text-decoration:none;border-radius:8px;padding:0 8px;margin-left:-8px}
+.next:hover{background:#E3EBF4}
+footer{padding:96px var(--pad) 48px;font-size:13px;line-height:20px;color:var(--muted)}
+footer a{text-decoration:none}
+@media (max-width:899px){ h1{font-size:26px;line-height:32px} }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="./" aria-label="Wayrise, home">
+    <svg xmlns="http://www.w3.org/2000/svg" class="lockup" viewBox="7 12.00 417.80 74.96" aria-hidden="true"><defs><linearGradient id="fl" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="86" y2="0"><stop offset="0" stop-color="#1E2329" stop-opacity="0.08"/><stop offset="0.55" stop-color="#1E2329" stop-opacity="0.55"/><stop offset="1" stop-color="#1E2329" stop-opacity="1"/></linearGradient></defs><path d="M12,28 C17,50 23,72 31,72 C40,72 43,40 50,40 C57,40 60,72 69,72 C77,72 83,50 88,28" fill="none" stroke="url(#fl)" stroke-width="4" stroke-linecap="round"/><circle cx="88" cy="28" r="11" fill="none" stroke="#2F5D8C" stroke-width="1.5" opacity="0.5"/><circle cx="88" cy="28" r="6" fill="#2F5D8C"/><text x="120" y="72" font-family="Nunito Sans, sans-serif" font-size="72" font-weight="400" fill="#1E2329">wayrise</text></svg>
+  </a>
+  <a class="lang" href="#sv" lang="sv">På svenska</a>
+</header>
+
+<main>
+  <article id="en" lang="en">
+    <h1>Why Wayrise</h1>
+    <div class="story">
+      <p class="lede">For a long time, I only knew how to feel good about one cell in my job tracker.</p>
+      <p>My spreadsheet had everything: the job description, the date I applied, the reply, the next step. But my eyes always went to the same column. Status. Rejected. No reply. Interview. Offer.</p>
+      <p>I was only happy when that cell turned into something good. Everything else felt like waiting.</p>
+      <p>What I didn't see was the list itself. Every row was hours of reading, rewriting, and deciding to try anyway. Outside the sheet were the events I went to, the people I met, the conversations that changed how I saw my own work. None of it was counted. A whole search, judged by one word: yes or no.</p>
+      <p>I don't think this only happens in a job search. When I started learning AI, I measured myself by whether I had built something impressive yet. I ignored the books, the posts I read at midnight, the small experiments, everything I took in and slowly started to give back. That was the real growth. I just wasn't looking at it.</p>
+      <p>It reminds me of World of Warcraft, a game I love. Beating the final boss feels amazing, but that's not why I played for years. I played for running across the map, the side quests, fishing by a lake, mining, getting a little stronger without noticing. The journey wasn't what came before the reward. The journey was the game.</p>
+      <p>So I'm building Wayrise around that idea. It's a job-search map that starts covered in fog. Every application, every conversation, everything you learn or make clears a little more of it, and rest counts too. You get to see where you've been, not only whether you've arrived.</p>
+      <p>The way rises as you walk.</p>
+      <p class="sign">Jie, Jvision</p>
+      <a class="next" href="./#join">Join the waitlist</a>
+    </div>
+  </article>
+
+  <article id="sv" lang="sv">
+    <h1>Varför Wayrise</h1>
+    <div class="story">
+      <p class="lede">Länge kunde jag bara känna mig nöjd med en enda cell i mitt jobbsökarark.</p>
+      <p>Kalkylarket hade allt: annonsen, datumet jag sökte, svaret, nästa steg. Men blicken gick alltid till samma kolumn. Status. Avslag. Inget svar. Intervju. Erbjudande.</p>
+      <p>Jag blev bara glad när den cellen ändrades till något bra. Allt annat kändes som att vänta.</p>
+      <p>Det jag inte såg var själva listan. Varje rad var timmar av läsande, omskrivande och beslutet att försöka ändå. Utanför arket fanns eventen jag gick på, människorna jag träffade, samtalen som ändrade hur jag såg på mitt eget arbete. Inget av det räknades. Ett helt jobbsökande, bedömt utifrån ett enda ord: ja eller nej.</p>
+      <p>Jag tror inte att det bara gäller jobbsökande. När jag började lära mig AI mätte jag mig själv efter om jag hade byggt något imponerande än. Jag struntade i böckerna, inläggen jag läste mitt i natten, de små experimenten, allt jag tog in och långsamt började ge tillbaka. Det var där växandet fanns. Jag tittade bara inte dit.</p>
+      <p>Det påminner mig om World of Warcraft, ett spel jag älskar. Att besegra slutbossen känns fantastiskt, men det var inte därför jag spelade i flera år. Jag spelade för att springa över kartan, sidouppdragen, fiska vid en sjö, bryta malm, bli lite starkare utan att märka det. Resan var inte det som kom före belöningen. Resan var spelet.</p>
+      <p>Så jag bygger Wayrise kring den tanken. Det är en karta över ditt jobbsökande som börjar täckt av dimma. Varje ansökan, varje samtal, allt du lär dig eller skapar skingrar lite mer av den, och vila räknas också. Du får se var du har varit, inte bara om du har kommit fram.</p>
+      <p>Vägen växer medan du går.</p>
+      <p class="sign">Jie, Jvision</p>
+      <a class="next" href="./#join">Skriv upp dig på väntelistan</a>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <a href="./">© 2026 Jvision · wayri.se</a>
+</footer>
+</body>
+</html>
