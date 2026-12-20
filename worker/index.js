@@ -117,7 +117,7 @@ export default {
   const GEMINI_KEY = env.GEMINI_API_KEY || "";
   const GEMINI_MODEL = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   // ALLOWED_ORIGIN may list several origins separated by commas (the app and the public site on its own domain).
-  const origins = (env.ALLOWED_ORIGIN || "https://jie5566.github.io").split(",").map(s => s.trim()).filter(Boolean);
+  const origins = (env.ALLOWED_ORIGIN || "https://wayri.se,https://jie5566.github.io").split(",").map(s => s.trim()).filter(Boolean);
   const origin = req.headers.get("origin") || "";
   cors = {
     "Access-Control-Allow-Origin": origins.includes(origin) ? origin : origins[0],
