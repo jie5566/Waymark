@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#F2F4F7">
 <title>Wayrise · The way rises as you walk</title>
 <meta name="claude:search" content="Preview of the Wayrise landing page: a job-search companion that maps effort, not just outcomes. A soft shaded terrain with thin contour lines sits under drifting fog that clears where the pointer moves. Visitors can join a waitlist with their email. Landing page, coming-soon page, waitlist signup.">
-<meta name="description" content="Wayrise is a job-search companion that maps your effort, not just your outcomes. Join the waitlist.">
+<meta name="description" content="A job-search companion that celebrates your effort, not just the replies. Join the waitlist.">
 <meta property="og:title" content="Wayrise · The way rises as you walk">
-<meta property="og:description" content="A job-search companion that maps your effort, not just your outcomes.">
+<meta property="og:description" content="A job-search companion that celebrates your effort, not just the replies.">
 <meta property="og:image" content="https://wayri.se/brand/app-icon-square-512.png">
 <meta property="og:url" content="https://wayri.se/">
 <link rel="canonical" href="https://wayri.se/">
@@ -16,91 +16,90 @@
 <link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
 <link rel="apple-touch-icon" href="brand/app-icon-square-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,300;6..12,400;6..12,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600&display=swap" rel="stylesheet">
 <style>
+/* Tokens from the Wayrise design system (project/tokens.json). */
 :root{
-  --bg:#F2F4F7; --surface:#FFFFFF; --ink:#1E2329; --muted:#5E6670; --line:#D5DAE1; --blue:#2F5D8C;
-  --font:"Nunito Sans",system-ui,sans-serif;
-  --pad:clamp(20px,5vw,64px);
+  --mist:#F2F4F7; --surface:#FFFFFF; --ink:#1E2329; --on-ink:#FFFFFF; --muted:#5E6670;
+  --line:#D5DAE1; --line-strong:#7A838E; --route-blue:#2F5D8C; --caution:#8F4415;
+  --font:"Nunito Sans","Noto Sans SC","PingFang SC",system-ui,sans-serif;
+  --gutter:28px; --measure:560px; --tap-min:44px;
+  --pad:max(var(--gutter),min(6vw,64px));
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{background:var(--mist);color:var(--ink);font-family:var(--font);font-size:15px;line-height:24px;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 button,input{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:focus-visible{outline:2px solid var(--route-blue);outline-offset:2px;border-radius:8px}
 [hidden]{display:none !important}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* top */
-.top{display:flex;align-items:center;justify-content:space-between;padding:22px var(--pad);position:relative;z-index:2}
-.lockup{height:26px;width:auto;display:block}
-.lang{display:flex;gap:2px;border:1px solid var(--line);border-radius:18px;padding:2px}
-.lang button{width:40px;height:30px;border:none;border-radius:15px;background:transparent;font-size:12px;cursor:pointer;color:var(--muted)}
-.lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+/* top: the lockup and the language words, nothing else */
+.top{display:flex;align-items:center;justify-content:space-between;padding:24px var(--pad);position:relative;z-index:2}
+.top a{display:flex;align-items:center;min-height:var(--tap-min)}
+.lockup{height:24px;width:auto;display:block}
+.lang{display:flex;gap:4px}
+.lang button{min-width:var(--tap-min);height:var(--tap-min);border:none;background:transparent;font-size:13px;line-height:20px;cursor:pointer;color:var(--muted);border-radius:8px}
+.lang button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--line-strong)}
 
-/* hero */
-.hero{position:relative;min-height:min(760px,calc(100vh - 74px));display:grid;align-items:center}
-.hero-text{position:relative;z-index:1;padding:40px var(--pad) 48px;max-width:620px}
-.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 18px}
-h1{margin:0;font-weight:300;font-size:clamp(40px,6.4vw,76px);line-height:1.04;letter-spacing:-.015em}
+/* hero: the slogan, one sentence, the waitlist; the mountains behind */
+.hero{position:relative;min-height:min(760px,calc(100vh - 92px));display:grid;align-items:center}
+.hero-text{position:relative;z-index:1;padding:40px var(--pad) 64px;max-width:calc(var(--measure) + 2 * var(--pad));pointer-events:none}
+.hero-text form,.hero-text a,.hero-text input,.hero-text button{pointer-events:auto}
+h1{margin:0;font-weight:400;font-size:clamp(38px,5.6vw,64px);line-height:1.1;letter-spacing:-.01em}
 h1 .end{white-space:nowrap}
-.dot{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:var(--blue);vertical-align:.04em;margin-left:.06em}
-.lead{margin:26px 0 0;font-size:clamp(17px,1.6vw,19px);color:var(--muted);max-width:500px}
+.dot{display:inline-block;width:.15em;height:.15em;border-radius:50%;background:var(--route-blue);vertical-align:.05em;margin-left:.07em}
+.lead{margin:24px 0 0;font-size:20px;line-height:28px;color:var(--muted);max-width:460px}
 .map{position:absolute;inset:0;touch-action:pan-y}
 .map canvas{width:100%;height:100%;display:block;cursor:crosshair}
-.hint{position:absolute;right:var(--pad);bottom:24px;font-size:12px;letter-spacing:.06em;color:var(--muted);transition:opacity .8s;pointer-events:none}
+.hint{position:absolute;right:var(--pad);bottom:24px;font-size:13px;line-height:20px;color:var(--muted);transition:opacity .6s ease-out;pointer-events:none}
 .hint.gone{opacity:0}
-.hero-text{pointer-events:none}.hero-text .join,.hero-text a{pointer-events:auto}
 
-/* form */
-.join{margin-top:34px;max-width:470px}
-.join label.title{display:block;font-size:14px;font-weight:600;margin-bottom:10px}
-.row{display:flex;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:5px}
-.row:focus-within{border-color:#9FB2C7}
-.row input{flex:1;min-width:0;border:none;background:transparent;padding:10px 14px;font-size:16px;outline:none}
-.row button{border:none;background:var(--ink);color:#fff;border-radius:22px;padding:10px 20px;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
-.row button:hover{background:#000}
+/* waitlist: an underline to write on and one filled button */
+.join{margin-top:48px;max-width:460px}
+.row{display:flex;align-items:flex-end;gap:16px}
+.row input{flex:1;min-width:0;height:var(--tap-min);border:none;border-bottom:1px solid var(--line-strong);border-radius:0;background:transparent;padding:0 2px;font-size:16px;outline:none}
+.row input::placeholder{color:var(--muted)}
+.row input:focus-visible{border-bottom:2px solid var(--route-blue);outline:none}
+.row button{flex:none;height:var(--tap-min);border:none;background:var(--ink);color:var(--on-ink);border-radius:999px;padding:0 22px;font-size:15px;cursor:pointer;white-space:nowrap}
 .row button[disabled]{opacity:.55;cursor:default}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-.note{margin:10px 2px 0;font-size:13px;color:var(--muted)}
-.msg{margin:12px 2px 0;font-size:14px;min-height:1.4em}
-.msg.err{color:#9A3B12}
-.done{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
-.done .ring{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(47,93,140,.45);display:grid;place-items:center;margin-top:2px}
-.done .ring::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.note{margin:16px 0 0;font-size:13px;line-height:20px;color:var(--muted)}
+.msg{margin:8px 0 0;font-size:13px;line-height:20px;min-height:20px}
+.msg.err{color:var(--caution)}
+.done{display:flex;gap:12px;align-items:flex-start}
+.done .ring{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid rgba(47,93,140,.45);display:grid;place-items:center;margin-top:2px}
+.done .ring::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--route-blue)}
 .done p{margin:0}
 
-/* sections */
-section.points{padding:88px var(--pad) 40px;border-top:1px solid var(--line)}
-.points h2{margin:0 0 44px;font-weight:300;font-size:clamp(26px,3.2vw,38px);line-height:1.2;max-width:640px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
-.pt h3{margin:16px 0 8px;font-size:18px;font-weight:600}
-.pt p{margin:0;color:var(--muted)}
-.pt{border-top:1px solid var(--ink);padding-top:6px}
+/* below the fold: two quiet blocks, words only */
+.block{padding:96px var(--pad) 0;max-width:calc(var(--measure) + 2 * var(--pad))}
+.label{margin:0 0 16px;font-weight:400;font-size:13px;line-height:20px;color:var(--muted)}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{font-size:20px;line-height:28px;padding:16px 0;border-top:1px solid var(--line)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.story p{margin:0;font-size:26px;line-height:36px}
 
-.close{padding:96px var(--pad) 110px;text-align:center}
-.close p.big{margin:0 auto;font-weight:300;font-size:clamp(28px,4vw,46px);line-height:1.15;max-width:760px}
-.close .btn{display:inline-block;margin-top:30px;border:1px solid var(--ink);border-radius:24px;padding:11px 24px;text-decoration:none;font-weight:600;font-size:15px}
-.close .btn:hover{background:var(--ink);color:#fff}
-
-footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:26px var(--pad) 36px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
-footer p{margin:0;max-width:560px}
+footer{padding:96px var(--pad) 48px;font-size:13px;line-height:20px;color:var(--muted)}
+footer p{margin:0;display:flex;flex-wrap:wrap;gap:4px 8px}
+footer a{text-decoration:none;display:inline-flex;align-items:center;min-height:var(--tap-min)}
+footer a:hover{color:var(--ink)}
+footer span{display:inline-flex;align-items:center}
 
 @media (max-width:899px){
   .hero{display:flex;flex-direction:column;min-height:0}
-  .hero-text{order:1}
-  .map{order:2}
-  .hint{left:var(--pad);right:auto;bottom:14px}
-  .hero-text{padding-top:24px;padding-bottom:8px}
-  .map{position:relative;inset:auto;height:min(90vw,420px);margin-top:-10px}
-  .grid{grid-template-columns:1fr;gap:44px}
-  section.points{padding-top:64px}
+  .hero-text{order:1;padding-top:24px;padding-bottom:8px}
+  .map{order:2;position:relative;inset:auto;height:min(90vw,420px);margin-top:-8px}
+  .hint{left:var(--pad);right:auto;bottom:12px}
+  .block{padding-top:64px}
+  .story p{font-size:22px;line-height:32px}
+  footer{padding-top:64px}
 }
 @media (max-width:420px){
-  .row{flex-direction:column;border-radius:20px}
-  .row button{width:100%}
+  .row{flex-direction:column;align-items:stretch;gap:20px}
 }
+@media (prefers-reduced-motion:reduce){ .hint{transition:none} }
 </style>
 </head>
 <body>
@@ -120,13 +119,12 @@ footer p{margin:0;max-width:560px}
       <div class="hint" id="hint"></div>
     </div>
     <div class="hero-text">
-      <p class="eyebrow" data-t="eyebrow"></p>
       <h1 id="slogan"></h1>
       <p class="lead" data-t="lead"></p>
 
       <div class="join" id="join">
         <form id="form" novalidate>
-          <label class="title" for="email" data-t="joinTitle"></label>
+          <label class="sr-only" for="email" data-t="emailLabel"></label>
           <div class="row">
             <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
             <button type="submit" id="submit" data-t="joinBtn"></button>
@@ -140,33 +138,22 @@ footer p{margin:0;max-width:560px}
     </div>
   </div>
 
-  <section class="points" aria-labelledby="points-title">
-    <h2 id="points-title" data-t="pointsTitle"></h2>
-    <div class="grid">
-      <div class="pt">
-        <h3 data-t="p1t"></h3>
-        <p data-t="p1"></p>
-      </div>
-      <div class="pt">
-        <h3 data-t="p2t"></h3>
-        <p data-t="p2"></p>
-      </div>
-      <div class="pt">
-        <h3 data-t="p3t"></h3>
-        <p data-t="p3"></p>
-      </div>
-    </div>
+  <section class="block" aria-labelledby="how-label">
+    <h2 class="label" id="how-label" data-t="howLabel"></h2>
+    <ol class="steps">
+      <li data-t="step1"></li>
+      <li data-t="step2"></li>
+      <li data-t="step3"></li>
+    </ol>
   </section>
 
-  <section class="close">
-    <p class="big" data-t="closeLine"></p>
-    <a class="btn" href="#join" id="to-join" data-t="joinBtn"></a>
+  <section class="block story">
+    <p data-t="story"></p>
   </section>
 </main>
 
 <footer>
-  <p data-t="privacy"></p>
-  <p data-t="byline"></p>
+  <p><span>© 2026 Jvision</span><span aria-hidden="true">·</span><a href="mailto:hello@wayri.se">hello@wayri.se</a><span aria-hidden="true">·</span><a href="privacy.html" id="privacy-link" data-t="privacy"></a></p>
 </footer>
 
 <script>
@@ -177,60 +164,51 @@ const API = "https://api.wayri.se/waitlist";
 const T = {
   en: {
     title: "Wayrise · The way rises as you walk",
-    eyebrow: "A job-search companion · coming soon",
     slogan: ["The way rises", "as you walk"],
-    lead: "Wayrise maps your effort, not just your outcomes. Every application, every conversation, everything you build or learn, and every day you rest, clears a little more of the fog.",
-    joinTitle: "Join the waitlist",
+    lead: "A job-search companion that celebrates your effort, not just the replies.",
+    emailLabel: "Your email address",
     placeholder: "you@email.com",
     joinBtn: "Join the waitlist",
     sending: "Joining…",
-    note: "One email when we open.",
-    done: "You're on the list. We'll write once, when the way opens.",
+    note: "Be the first to walk it. Unsubscribe anytime.",
+    done: "You're on the list. We'll write when the way opens.",
     errEmail: "That doesn't look like an email address.",
     errMany: "Too many tries from here. Please try again in an hour.",
     errOther: "Something went wrong. Please try again in a moment.",
-    pointsTitle: "Made for the long middle of a job search, when the results are slow and the work is not.",
-    p1t: "Every move counts",
-    p1: "Five kinds of steps, and rest is one of them. A quiet day is part of the walk, not a gap in it.",
-    p2t: "Watch the fog clear",
-    p2: "Each direction you explore becomes its own mountain. Weeks of effort turn into ridges you can see from far away.",
-    p3t: "A companion, not a coach",
-    p3: "Paste a job link or say what you did. It fills in the log for you and asks one question at most.",
-    closeLine: "Not there yet? Look how far you've come.",
-    privacy: "We keep only your email address, stored in the EU, to tell you when Wayrise opens. Reply to that email at any time and we'll remove it.",
-    byline: "Wayrise is a Jvision product.",
+    howLabel: "How it works",
+    step1: "Log a step.",
+    step2: "The fog lifts.",
+    step3: "Your way appears.",
+    story: "Most trackers only count replies. Wayrise counts what you did to get there.",
+    privacy: "Privacy",
+    privacyHref: "privacy.html",
     hint: "Move across the mountains to clear the fog",
     hintTouch: "Swipe across the mountains to clear the fog",
   },
   sv: {
     title: "Wayrise · Vägen växer medan du går",
-    eyebrow: "Ett stöd i jobbsökandet · kommer snart",
     slogan: ["Vägen växer", "medan du går"],
-    lead: "Wayrise visar allt du gör, inte bara resultaten. Varje ansökan, varje samtal, allt du bygger eller lär dig, och varje dag du vilar, skingrar lite mer av dimman.",
-    joinTitle: "Skriv upp dig på väntelistan",
+    lead: "Ett stöd i jobbsökandet som firar det du gör, inte bara svaren.",
+    emailLabel: "Din mejladress",
     placeholder: "du@mejl.se",
     joinBtn: "Skriv upp mig",
     sending: "Skickar…",
-    note: "Ett mejl när vi öppnar.",
-    done: "Du står på listan. Vi hör av oss en gång, när vägen öppnar.",
+    note: "Bli först att gå den. Avsluta när du vill.",
+    done: "Du står på listan. Vi hör av oss när vägen öppnar.",
     errEmail: "Det där ser inte ut som en mejladress.",
     errMany: "För många försök härifrån. Försök igen om en timme.",
     errOther: "Något gick fel. Försök igen om en stund.",
-    pointsTitle: "Gjort för den långa mitten av ett jobbsökande, när svaren dröjer men arbetet inte gör det.",
-    p1t: "Varje steg räknas",
-    p1: "Fem sorters steg, och vila är ett av dem. En lugn dag är en del av vandringen, inte ett hål i den.",
-    p2t: "Se dimman lätta",
-    p2: "Varje riktning du utforskar blir ett eget berg. Veckor av arbete blir bergskammar som syns på långt håll.",
-    p3t: "En följeslagare, inte en coach",
-    p3: "Klistra in en jobblänk eller berätta vad du gjort. Den fyller i loggen åt dig och ställer högst en fråga.",
-    closeLine: "Inte framme än? Se hur långt du har kommit.",
-    privacy: "Vi sparar bara din mejladress, inom EU, för att berätta när Wayrise öppnar. Svara på det mejlet när du vill så tar vi bort den.",
-    byline: "Wayrise är en produkt från Jvision.",
+    howLabel: "Så funkar det",
+    step1: "Logga ett steg.",
+    step2: "Dimman lättar.",
+    step3: "Din väg träder fram.",
+    story: "De flesta verktyg räknar bara svar. Wayrise räknar det du gjorde för att komma dit.",
+    privacy: "Integritet",
+    privacyHref: "privacy.html#sv",
     hint: "Dra över bergen så lättar dimman",
     hintTouch: "Svep över bergen så lättar dimman",
   },
 };
-
 
 let lang = (navigator.language || "en").toLowerCase().startsWith("sv") ? "sv" : "en";
 try { const saved = localStorage.getItem("wayrise.site.lang"); if (saved === "sv" || saved === "en") lang = saved; } catch {}
@@ -243,6 +221,7 @@ function render() {
   const [a, b] = t.slogan, words = b.split(" "), last = words.pop();
   document.getElementById("slogan").innerHTML = `${a}<br>${words.join(" ")} <span class="end">${last}<span class="dot" aria-hidden="true"></span></span>`;
   document.getElementById("email").placeholder = t.placeholder;
+  document.getElementById("privacy-link").href = t.privacyHref;
   document.getElementById("hint").textContent = matchMedia("(hover: none)").matches ? t.hintTouch : t.hint;
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   if (window.mapRedraw) window.mapRedraw();
@@ -275,11 +254,6 @@ form.addEventListener("submit", async e => {
     msg.className = "msg err"; msg.textContent = t.errOther;
   }
   btn.disabled = false; btn.textContent = t.joinBtn;
-});
-document.getElementById("to-join").addEventListener("click", e => {
-  e.preventDefault();
-  document.getElementById("join").scrollIntoView({ behavior: "smooth", block: "center" });
-  setTimeout(() => { const i = document.getElementById("email"); if (!form.hidden) i.focus({ preventScroll: true }); }, 450);
 });
 
 // ---------- the hero: layered mountains under fog; the fog parts where you move ----------

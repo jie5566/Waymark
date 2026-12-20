@@ -18,6 +18,7 @@ A small app that records a job search and lets you see the road you have walked,
 
 ```
 index.html                  Public website with the waitlist (self-contained: one file, its own styles and script)
+privacy.html                Privacy notice for the waitlist (English and Swedish)
 CNAME                       GitHub Pages custom domain (wayri.se)
 site/index.html             Old /site/ address; forwards to the website
 brand/                      Logo, icons and favicon, shared by the website and the app
