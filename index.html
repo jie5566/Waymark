@@ -38,6 +38,9 @@ button,input{font:inherit;color:inherit}
 .top{display:flex;align-items:center;justify-content:space-between;padding:24px var(--pad);position:relative;z-index:2}
 .top a{display:flex;align-items:center;min-height:var(--tap-min)}
 .lockup{height:24px;width:auto;display:block}
+.nav{display:flex;align-items:center;gap:24px}
+.nav > a{font-size:13px;line-height:20px;color:var(--ink);text-decoration:none;min-height:var(--tap-min);display:flex;align-items:center;padding:0 8px;border-radius:8px}
+.nav > a:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--line-strong)}
 .lang{display:flex;gap:4px}
 .lang button{min-width:var(--tap-min);height:var(--tap-min);border:none;background:transparent;font-size:13px;line-height:20px;cursor:pointer;color:var(--muted);border-radius:8px}
 .lang button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--line-strong)}
@@ -115,9 +118,12 @@ footer span{display:inline-flex;align-items:center}
   <a href="./" aria-label="Wayrise">
     <svg xmlns="http://www.w3.org/2000/svg" class="lockup" viewBox="7 12.00 417.80 74.96" aria-hidden="true"><defs><linearGradient id="fl" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="86" y2="0"><stop offset="0" stop-color="#1E2329" stop-opacity="0.08"/><stop offset="0.55" stop-color="#1E2329" stop-opacity="0.55"/><stop offset="1" stop-color="#1E2329" stop-opacity="1"/></linearGradient></defs><path d="M12,28 C17,50 23,72 31,72 C40,72 43,40 50,40 C57,40 60,72 69,72 C77,72 83,50 88,28" fill="none" stroke="url(#fl)" stroke-width="4" stroke-linecap="round"/><circle cx="88" cy="28" r="11" fill="none" stroke="#2F5D8C" stroke-width="1.5" opacity="0.5"/><circle cx="88" cy="28" r="6" fill="#2F5D8C"/><text x="120" y="72" font-family="Nunito Sans, sans-serif" font-size="72" font-weight="400" fill="#1E2329">wayrise</text></svg>
   </a>
-  <div class="lang" role="group" aria-label="Language">
-    <button type="button" data-lang="en">EN</button><button type="button" data-lang="sv">SV</button>
-  </div>
+  <nav class="nav">
+    <a href="about.html" id="about-top" data-t="about"></a>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en">EN</button><button type="button" data-lang="sv">SV</button>
+    </div>
+  </nav>
 </header>
 
 <main>
@@ -247,6 +253,7 @@ function render() {
   document.getElementById("email").placeholder = t.placeholder;
   document.getElementById("privacy-link").href = t.privacyHref;
   document.getElementById("about-link").href = t.aboutHref;
+  document.getElementById("about-top").href = t.aboutHref;
   document.getElementById("hint").textContent = matchMedia("(hover: none)").matches ? t.hintTouch : t.hint;
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   if (window.mapRedraw) window.mapRedraw();
