@@ -56,7 +56,7 @@ worker/companies.js         Followed companies: detects the hiring system (Teamt
 The Worker is deployed by Cloudflare on every push to `main`; see `worker/README.md`. Set in the Cloudflare dashboard:
 
 - `GEMINI_API_KEY` (secret): the Gemini key. It lives only on the server, never in front-end code. Switch to a paid-tier key before other people use the app.
-- `RESEND_API_KEY` (secret), `MAIL_FROM`: sends sign-in codes through Resend. The `MAIL_FROM` domain must be verified in Resend first.
+- `RESEND_API_KEY` (secret), `MAIL_FROM` (set in `worker/wrangler.toml`: `Wayrise <hello@wayri.se>`): sends sign-in codes through Resend from the verified domain wayri.se.
 - `OWNER_EMAIL`: the owner's email. The account signed in with it owns every record synced before accounts existed, and is currently the only one with job discovery.
 - Optional: `APP_TOKEN` (the old access code; delete it once every device has signed in), `AUTH_PEPPER`, `GEMINI_MODEL`, `ALLOWED_ORIGIN` (default `https://wayri.se,https://jie5566.github.io`), `DAILY_AI_LIMIT` (owner's AI calls per day, default 150), `FREE_DAILY_AI_LIMIT` (everyone else, default 10).
 
