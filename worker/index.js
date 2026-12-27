@@ -6,7 +6,7 @@ import { handleJobs, runDiscovery } from "./jobs.js";
 import { OWNER, logUsage, overLimit, usageSummary, deleteUsage } from "./usage.js";
 import { handleAuth, userFromRequest, deleteAccount } from "./auth.js";
 import { ensureItems } from "./items.js";
-import { handleWaitlist, listWaitlist } from "./waitlist.js";
+import { handleWaitlist, listWaitlist, handleUnsubscribe } from "./waitlist.js";
 
 let cors = {};
 
@@ -131,6 +131,8 @@ export default {
   const path = new URL(req.url).pathname;
   // The public site's waitlist: open to everyone and outside app version checks.
   if (req.method === "POST" && path === "/waitlist") return handleWaitlist(path, req, env, ctx, json);
+  // The unsubscribe link in waitlist emails (a page on GET, the removal on POST), also outside version checks.
+  if (path === "/waitlist/unsubscribe" && (req.method === "GET" || req.method === "POST")) return handleUnsubscribe(req, env, ctx);
   // Too old to talk to: tell the app to reload instead of letting it write data in an old shape.
   const minClient = env.MIN_CLIENT || MIN_CLIENT;
   const client = req.headers.get("x-waymark-client") || "0.0.0";
